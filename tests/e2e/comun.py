@@ -124,6 +124,17 @@ class Entorno:
             [page.url, opciones],
         )
 
+    def menu_imagen(self, page, src, frame_id=0):
+        """Lo mismo que «clic derecho → Leer QR de esta imagen» (Playwright no puede abrir el menú de Chrome)."""
+        page.bring_to_front()
+        self.sw.evaluate(
+            """async ([url, info]) => {
+                const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
+                await self.qrRapido.leerImagen(info, tab);
+            }""",
+            [page.url, {"frameId": frame_id, "srcUrl": src}],
+        )
+
     def sesion(self):
         """storage.session sin las capturas (que miden megas): claves y mediciones."""
         return self.sw.evaluate(

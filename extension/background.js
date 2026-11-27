@@ -121,10 +121,57 @@ chrome.runtime.onMessage.addListener((mensaje, remitente, responder) => {
   return false;
 });
 
+// --- Clic derecho sobre una imagen ---
+
+const AVISO_RECORTAR = 'No pude ubicar esta imagen en la página: recórtala a mano.';
+const AVISO_IFRAME = 'Esta imagen está dentro de otro sitio incrustado en la página: recórtala a mano.';
+
+// Se ejecuta DENTRO de la página: busca la imagen, la trae a la vista si hace falta y devuelve su recuadro.
+async function localizarImagen(srcUrl) {
+  const img = [...document.images].find((i) => i.currentSrc === srcUrl || i.src === srcUrl);
+  if (!img) return null;
+  let r = img.getBoundingClientRect();
+  if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) {
+    img.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    await new Promise((listo) => requestAnimationFrame(() => requestAnimationFrame(listo))); // que se vuelva a pintar
+    r = img.getBoundingClientRect();
+  }
+  const x = Math.max(0, r.left);
+  const y = Math.max(0, r.top);
+  const ancho = Math.min(innerWidth, r.right) - x;
+  const alto = Math.min(innerHeight, r.bottom) - y;
+  if (ancho < 8 || alto < 8) return null;
+  return { rect: { x, y, ancho, alto }, ventana: { ancho: innerWidth, alto: innerHeight } };
+}
+
+async function leerImagen(info, tab) {
+  // En un iframe de otro sitio, activeTab no deja entrar a buscar la imagen.
+  if (info.frameId !== 0) return iniciarEscaneo(tab, { aviso: AVISO_IFRAME });
+  let ubicada = null;
+  try {
+    const [resultado] = await chrome.scripting.executeScript({
+      target: { tabId: tab.id, frameIds: [0] },
+      func: localizarImagen,
+      args: [info.srcUrl],
+    });
+    ubicada = resultado?.result ?? null;
+  } catch {
+    ubicada = null; // página donde no se puede entrar (PDF, internas): el respaldo se encarga
+  }
+  return iniciarEscaneo(tab, ubicada ? { rectInicial: ubicada.rect } : { aviso: AVISO_RECORTAR });
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({ id: 'qr-rapido-imagen', title: 'Leer QR de esta imagen', contexts: ['image'] });
+});
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId === 'qr-rapido-imagen' && tab) leerImagen(info, tab);
+});
+
 chrome.action.onClicked.addListener((tab) => iniciarEscaneo(tab));
 
 chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(claveSesion(tabId)));
 
 // Gancho para las pruebas en el navegador (Playwright no puede pulsar el botón de la barra).
 // esperaConfirmacionMs: 500 ms dice el diseño; las pruebas lo bajan a 0 para simular un overlay que llega tarde.
-self.qrRapido = { iniciarEscaneo, esperaConfirmacionMs: 500 };
+self.qrRapido = { iniciarEscaneo, leerImagen, esperaConfirmacionMs: 500 };
