@@ -1,0 +1,165 @@
+"""Entorno de pruebas en el navegador para QR Rápido.
+
+Carga una COPIA de extension/ en el Chromium de Playwright. Solo en esa copia se añade
+"host_permissions": ["<all_urls>"], porque Playwright no puede pulsar el botón de la barra, que es lo que da
+activeTab en el uso real. Sirve tests/e2e/ en dos orígenes (8781 y 8782) y registra cualquier petición de red
+que no sea a esos servidores locales: si la extensión hiciera red, la prueba sin_red fallaría.
+"""
+import functools
+import http.server
+import json
+import pathlib
+import shutil
+import sys
+import tempfile
+import threading
+import time
+import traceback
+
+from playwright.sync_api import sync_playwright
+
+RAIZ = pathlib.Path(__file__).resolve().parents[2]
+E2E = RAIZ / "tests" / "e2e"
+PUERTOS = (8781, 8782)
+PERMITIDO = ("chrome-extension://", "data:", "blob:", "about:", "chrome://") + tuple(
+    f"http://127.0.0.1:{p}/" for p in PUERTOS
+)
+
+
+class _Silencioso(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def _servir(puerto):
+    manejador = functools.partial(_Silencioso, directory=str(E2E))
+    servidor = http.server.ThreadingHTTPServer(("127.0.0.1", puerto), manejador)
+    threading.Thread(target=servidor.serve_forever, daemon=True).start()
+    return servidor
+
+
+def _copia_de_prueba(destino):
+    copia = pathlib.Path(destino) / "extension"
+    shutil.copytree(RAIZ / "extension", copia)
+    manifiesto = json.loads((copia / "manifest.json").read_text(encoding="utf-8"))
+    manifiesto["host_permissions"] = ["<all_urls>"]
+    (copia / "manifest.json").write_text(json.dumps(manifiesto, ensure_ascii=False), encoding="utf-8")
+    return copia
+
+
+def url(pagina, puerto=PUERTOS[0]):
+    return f"http://127.0.0.1:{puerto}/paginas/{pagina}"
+
+
+def esperar(condicion, segundos=3.0, mensaje="no se cumplió a tiempo"):
+    limite = time.time() + segundos
+    while time.time() < limite:
+        valor = condicion()
+        if valor:
+            return valor
+        time.sleep(0.05)
+    raise AssertionError(mensaje)
+
+
+class Entorno:
+    def __init__(self, escala=1):
+        self.escala = escala
+
+    def __enter__(self):
+        self._tmp = tempfile.TemporaryDirectory(prefix="qr-rapido-e2e-")
+        copia = _copia_de_prueba(self._tmp.name)
+        self._servidores = [_servir(p) for p in PUERTOS]
+        self._pw = sync_playwright().start()
+        self.contexto = self._pw.chromium.launch_persistent_context(
+            str(pathlib.Path(self._tmp.name) / "perfil"),
+            channel="chromium",
+            headless=True,
+            device_scale_factor=self.escala,
+            viewport={"width": 1280, "height": 720},
+            args=[f"--disable-extensions-except={copia}", f"--load-extension={copia}"],
+        )
+        self.externas = []
+        self.contexto.on("request", self._anotar)
+        trabajadores = self.contexto.service_workers
+        self.sw = trabajadores[0] if trabajadores else self.contexto.wait_for_event("serviceworker", timeout=5000)
+        return self
+
+    def _anotar(self, peticion):
+        if not peticion.url.startswith(PERMITIDO):
+            self.externas.append(peticion.url)
+
+    def __exit__(self, *exc):
+        self.contexto.close()
+        self._pw.stop()
+        for s in self._servidores:
+            s.shutdown()
+        self._tmp.cleanup()
+
+    # --- ayudas para las pruebas ---
+
+    def abrir(self, pagina, puerto=PUERTOS[0]):
+        page = self.contexto.new_page()
+        page.goto(url(pagina, puerto))
+        page.wait_for_load_state("load")
+        return page
+
+    def escanear(self, page, **opciones):
+        """Llama al mismo flujo que el botón, sobre la pestaña de `page`. Devuelve el id de la pestaña."""
+        page.bring_to_front()
+        return self.sw.evaluate(
+            """async ([url, opciones]) => {
+                const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
+                if (!tab) throw new Error('no encuentro la pestaña ' + url);
+                await self.qrRapido.iniciarEscaneo(tab, opciones);
+                return tab.id;
+            }""",
+            [page.url, opciones],
+        )
+
+    def sesion(self):
+        """storage.session sin las capturas (que miden megas): claves y mediciones."""
+        return self.sw.evaluate(
+            """async () => {
+                const todo = await chrome.storage.session.get(null);
+                const fuera = {};
+                for (const [k, v] of Object.entries(todo)) fuera[k] = k.startsWith('qr:') ? { tieneCaptura: !!v.captura } : v;
+                return fuera;
+            }"""
+        )
+
+    def overlays(self, page):
+        return page.evaluate("document.querySelectorAll('iframe[data-qr-rapido]').length")
+
+    def overlay(self, page):
+        return esperar(
+            lambda: next((f for f in page.frames if f.url.startswith("chrome-extension://") and "overlay.html" in f.url), None),
+            mensaje="no apareció el marco del overlay",
+        )
+
+    def limpiar(self):
+        for p in self.contexto.pages[1:]:
+            p.close()
+        self.sw.evaluate("chrome.storage.session.clear()")
+
+
+def correr(pruebas, **opciones_entorno):
+    """Corre las pruebas de un archivo, en orden, con un solo navegador. Sale con 1 si alguna falla."""
+    fallos = 0
+    with Entorno(**opciones_entorno) as entorno:
+        for prueba in pruebas:
+            try:
+                prueba(entorno)
+                print(f"OK     {prueba.__name__}")
+            except Exception as error:  # noqa: BLE001 — se informa cualquier fallo
+                fallos += 1
+                print(f"FALLA  {prueba.__name__}: {error}")
+                traceback.print_exc(limit=2)
+            finally:
+                entorno.limpiar()
+        if entorno.externas:
+            fallos += 1
+            print(f"FALLA  sin_red: {entorno.externas}")
+        else:
+            print("OK     sin_red")
+    print(f"\n{len(pruebas) + 1 - fallos} de {len(pruebas) + 1} bien")
+    sys.exit(1 if fallos else 0)

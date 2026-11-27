@@ -40,12 +40,12 @@ test('vendor/ tiene solo jsQR, su licencia y su LEEME', () => {
   assert.deepEqual(readdirSync(join(RAIZ, 'vendor')).sort(), ['LEEME.md', 'jsQR.LICENSE', 'jsQR.js']);
 });
 
-test('jsQR no hace red', () => {
-  // Se revisa el archivo entero. La única dirección permitida es la de un comentario que cita el artículo de
-  // Wikipedia sobre el algoritmo de Bresenham.
+test('jsQR pasa la misma revisión que nuestro código', () => {
+  // Se revisa el archivo entero con la lista completa. Lo único permitido es la dirección de un comentario que cita
+  // el artículo de Wikipedia sobre el algoritmo de Bresenham.
   const codigo = readFileSync(join(RAIZ, 'vendor', 'jsQR.js'), 'utf8');
-  const red = /fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|https?:\/\/[^\s'"]*/g;
-  assert.deepEqual(codigo.match(red), ['http://en.wikipedia.org/wiki/Bresenham']);
+  const todo = new RegExp(PROHIBIDO.source.replace('https?:\\/\\/', "https?:\\/\\/[^\\s'\"]*"), 'g');
+  assert.deepEqual(codigo.match(todo), ['http://en.wikipedia.org/wiki/Bresenham']);
 });
 
 test('jsQR coincide con la huella anotada en LEEME.md', () => {

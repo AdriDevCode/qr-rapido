@@ -1,0 +1,59 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { capturarConReintento, claveSesion, guardarCapturaConRespaldo } from '../../extension/lib/sesion.js';
+
+test('clave de sesión por pestaña', () => {
+  assert.equal(claveSesion(42), 'qr:42');
+});
+test('PNG cuando cabe', async () => {
+  const guardados = [];
+  const r = await guardarCapturaConRespaldo({ capturar: async (f) => 'data:' + f, guardar: async (d) => { guardados.push(d); } });
+  assert.deepEqual(guardados, ['data:png']);
+  assert.equal(r.formato, 'png');
+});
+test('cuota superada → JPEG', async () => {
+  const usados = [];
+  let veces = 0;
+  const r = await guardarCapturaConRespaldo({
+    capturar: async (f) => { usados.push(f); return 'data:' + f; },
+    guardar: async () => { if (veces++ === 0) throw new Error('Resource::kQuotaBytes quota exceeded'); },
+  });
+  assert.deepEqual(usados, ['png', 'jpeg']);
+  assert.equal(r.formato, 'jpeg');
+});
+test('captura imposible → null guardado', async () => {
+  const guardados = [];
+  const r = await guardarCapturaConRespaldo({
+    capturar: async () => { throw new Error('Cannot access contents of url "chrome://version/"'); },
+    guardar: async (d) => { guardados.push(d); },
+  });
+  assert.deepEqual(guardados, [null]);
+  assert.equal(r.formato, null);
+});
+test('otro error al guardar no se traga', async () => {
+  await assert.rejects(
+    guardarCapturaConRespaldo({ capturar: async (f) => 'data:' + f, guardar: async () => { throw new Error('otro'); } }),
+    /otro/,
+  );
+});
+
+test('límite de capturas por segundo → espera y reintenta una vez', async () => {
+  const esperas = [];
+  let veces = 0;
+  const capturar = capturarConReintento(
+    async (f) => {
+      if (veces++ === 0) throw new Error('This request exceeds the MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND quota.');
+      return 'data:' + f;
+    },
+    async (ms) => { esperas.push(ms); },
+  );
+  assert.equal(await capturar('png'), 'data:png');
+  assert.deepEqual(esperas, [650]);
+});
+test('otro error de captura no se reintenta', async () => {
+  const esperas = [];
+  const capturar = capturarConReintento(async () => { throw new Error('Cannot access contents of url'); },
+    async (ms) => { esperas.push(ms); });
+  await assert.rejects(capturar('png'), /Cannot access/);
+  assert.deepEqual(esperas, []);
+});
