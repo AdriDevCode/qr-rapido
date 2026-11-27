@@ -49,6 +49,22 @@ function dominioRegistrable(etiquetas) {
   return SUFIJOS_DOBLES.has(dos) ? etiquetas.slice(-3) : etiquetas.slice(-2);
 }
 
+function decodificar(texto) {
+  try {
+    return decodeURIComponent(texto);
+  } catch {
+    return texto;
+  }
+}
+
+// La ruta se decodifica (un «.ex%65» es un «.exe» para el servidor) y se mira también cada valor de la consulta.
+function esDescargaPeligrosa(url) {
+  const ruta = decodificar(url.pathname).replace(/\/+$/, '');
+  return DESCARGA_PELIGROSA.test(ruta) || [...url.searchParams.values()].some((v) => DESCARGA_PELIGROSA.test(v.trim()));
+}
+
+const esAcortador = (dominio) => [...ACORTADORES].some((s) => dominio === s || dominio.endsWith('.' + s));
+
 function buscarSenales(url, dominio) {
   const ids = [];
   const etiquetas = dominio.split('.');
@@ -56,10 +72,10 @@ function buscarSenales(url, dominio) {
 
   if (esIp) ids.push('ip');
   if (etiquetas.some((e) => e.startsWith('xn--'))) ids.push('punycode');
-  if (ACORTADORES.has(dominio)) ids.push('acortador');
+  if (esAcortador(dominio)) ids.push('acortador');
   if (url.protocol === 'http:') ids.push('sin-cifrar');
   if (url.username || url.password) ids.push('credenciales');
-  if (DESCARGA_PELIGROSA.test(url.pathname)) ids.push('descarga');
+  if (esDescargaPeligrosa(url)) ids.push('descarga');
   if (!esIp && etiquetas.length > 4) ids.push('subdominios');
   if (!esIp) {
     const subdominio = etiquetas.slice(0, etiquetas.length - dominioRegistrable(etiquetas).length);

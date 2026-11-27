@@ -60,3 +60,19 @@ test('cada señal trae su explicación en español', () => {
   const r = a('http://paypal.com.3232235777.bit.ly/x.exe');
   for (const s of r.senales) assert.ok(s.texto.length > 10, s.id);
 });
+test('acortador con subdominio', () => {
+  assert.deepEqual(ids(a('https://www.bit.ly/abc')), ['acortador']);
+  assert.deepEqual(ids(a('https://preview.tinyurl.com/abc')), ['acortador']);
+  assert.deepEqual(ids(a('https://notbit.ly/abc')), []); // no es bit.ly
+});
+test('descarga disfrazada', () => {
+  assert.deepEqual(ids(a('https://ejemplo.com/factura.ex%65')), ['descarga']); // %65 = e
+  assert.deepEqual(ids(a('https://ejemplo.com/app.apk/')), ['descarga']);
+  assert.deepEqual(ids(a('https://ejemplo.com/bajar?archivo=app.apk')), ['descarga']);
+  assert.deepEqual(ids(a('https://ejemplo.com/bajar?f=%ZZ.apk')), ['descarga']); // escape roto no rompe
+  assert.deepEqual(ids(a('https://ejemplo.com/aprende-exe-cel/')), []);
+});
+test('esquema raro es texto, sin botón Abrir posible', () => {
+  assert.equal(a('intent://scan/#Intent;scheme=zxing;end').tipo, 'texto');
+  assert.equal(a('ms-settings:privacy').tipo, 'texto');
+});
