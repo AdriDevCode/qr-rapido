@@ -64,3 +64,21 @@ test('un archivo local sin el permiso de archivos va al respaldo con su explicac
   assert.equal(necesitaPermisoArchivos('https://universidad.example/', false), false);
   assert.equal(necesitaPermisoArchivos(undefined, false), false);
 });
+
+test('si el límite sigue, reintenta hasta 3 veces y luego se rinde', async () => {
+  const esperas = [];
+  let veces = 0;
+  const limite = () => new Error('This request exceeds the MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND quota.');
+  const capturar = capturarConReintento(
+    async (f) => { if (veces++ < 3) throw limite(); return 'data:' + f; },
+    async (ms) => { esperas.push(ms); },
+  );
+  assert.equal(await capturar('png'), 'data:png');
+  assert.deepEqual(esperas, [1000, 1000, 1000]);
+
+  veces = 0;
+  esperas.length = 0;
+  const siempre = capturarConReintento(async () => { veces++; throw limite(); }, async (ms) => { esperas.push(ms); });
+  await assert.rejects(siempre('png'), /MAX_CAPTURE/);
+  assert.equal(veces, 4); // el intento y 3 reintentos
+});

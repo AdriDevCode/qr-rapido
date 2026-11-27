@@ -13,9 +13,15 @@ import {
 const confirmaciones = new Map(); // tabId → resolver de la espera
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
-function capturarPestana(windowId, formato) {
+async function capturarPestana(windowId, formato) {
   const opciones = formato === 'jpeg' ? { format: 'jpeg', quality: 92 } : { format: 'png' };
-  return chrome.tabs.captureVisibleTab(windowId, opciones);
+  try {
+    return await chrome.tabs.captureVisibleTab(windowId, opciones);
+  } catch (error) {
+    // Se anota el motivo (en memoria de sesión) para poder diagnosticar por qué se abrió el respaldo.
+    await chrome.storage.session.set({ ultimoErrorCaptura: String(error?.message ?? error).slice(0, 200) });
+    throw error;
+  }
 }
 
 async function anotarMedicion(datos) {

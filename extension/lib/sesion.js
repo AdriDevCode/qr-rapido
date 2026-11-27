@@ -21,17 +21,21 @@ export async function guardarCapturaConRespaldo({ capturar, guardar }) {
 }
 
 // Chrome permite unas 2 capturas por segundo; abrir, cerrar y volver a abrir rápido supera el límite.
-// Se espera una vez y se reintenta.
-const ESPERA_LIMITE = 1000; // medido en Chromium: tras 2 capturas, rechaza todo hasta 1 s después de la primera
+// Medido en Chromium: tras 2 capturas rechaza hasta 1 s después de la primera. En pruebas, a veces seguía
+// rechazando tras esperar ese segundo (no se pudo reproducir midiendo), así que se reintenta hasta 3 veces.
+const ESPERA_LIMITE = 1000;
+const REINTENTOS = 3;
+const esLimite = (error) => /MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/.test(String(error?.message ?? error));
 
 export function capturarConReintento(capturar, esperar) {
   return async (formato) => {
-    try {
-      return await capturar(formato);
-    } catch (error) {
-      if (!/MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/.test(String(error?.message ?? error))) throw error;
-      await esperar(ESPERA_LIMITE);
-      return capturar(formato);
+    for (let intento = 0; ; intento++) {
+      try {
+        return await capturar(formato);
+      } catch (error) {
+        if (!esLimite(error) || intento === REINTENTOS) throw error;
+        await esperar(ESPERA_LIMITE);
+      }
     }
   };
 }

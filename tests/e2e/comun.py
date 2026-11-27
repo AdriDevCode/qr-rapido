@@ -141,7 +141,7 @@ class Entorno:
     def overlay(self, page):
         return esperar(
             lambda: next((f for f in page.frames if f.url.startswith("chrome-extension://") and "overlay.html" in f.url), None),
-            mensaje="no apareció el marco del overlay",
+            mensaje=f"no apareció el marco del overlay; respaldo: {self.sesion().get('ultimoRespaldo')}",
         )
 
     def respaldo(self):
