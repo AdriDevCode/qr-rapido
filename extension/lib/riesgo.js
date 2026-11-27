@@ -8,10 +8,26 @@ const ACORTADORES = new Set([
   'shorturl.at', 'tiny.cc', 'rb.gy', 't.ly', 'qrco.de', 's.id', 'v.gd', 'lnkd.in', 'linktr.ee', 'surl.li', 'me-qr.com',
 ]);
 
-const MARCAS = [
-  'paypal', 'google', 'microsoft', 'outlook', 'office', 'apple', 'icloud', 'amazon', 'netflix', 'facebook', 'instagram',
-  'whatsapp', 'pichincha', 'produbanco', 'bancoguayaquil', 'bancopacifico', 'universidad',
-];
+// Marca → sus dominios propios. La marca en un subdominio de OTRO dominio es la trampa;
+// en el suyo (outlook.office.com, appleid.apple.com) es normal.
+const MICROSOFT = ['microsoft.com', 'office.com', 'office365.com', 'live.com', 'outlook.com', 'microsoftonline.com',
+  'sharepoint.com', 'onedrive.com', 'msn.com'];
+const META = ['facebook.com', 'fb.com', 'instagram.com', 'whatsapp.com', 'whatsapp.net', 'meta.com'];
+const MARCAS = {
+  paypal: ['paypal.com', 'paypal.me'],
+  google: ['google.com', 'google.com.ec', 'gmail.com', 'youtube.com', 'googleusercontent.com'],
+  microsoft: MICROSOFT, outlook: MICROSOFT, office: MICROSOFT,
+  apple: ['apple.com', 'icloud.com'], icloud: ['apple.com', 'icloud.com'],
+  amazon: ['amazon.com', 'amazonaws.com'],
+  netflix: ['netflix.com'],
+  facebook: META, instagram: META, whatsapp: META,
+  pichincha: ['pichincha.com'],
+  produbanco: ['produbanco.com', 'produbanco.com.ec'],
+  bancoguayaquil: ['bancoguayaquil.com'],
+  bancopacifico: ['bancodelpacifico.com'],
+  universidad: ['universidad.example'],
+};
+const SUBDOMINIOS_MAXIMOS = 3; // más partes delante del dominio real ya es sospechoso
 
 // Sufijos de dos partes: con ellos, el dominio registrable son las tres últimas etiquetas.
 const SUFIJOS_DOBLES = new Set([
@@ -65,6 +81,12 @@ function esDescargaPeligrosa(url) {
 
 const esAcortador = (dominio) => [...ACORTADORES].some((s) => dominio === s || dominio.endsWith('.' + s));
 
+// «paypal-login» y «secure2-outlook» usan la marca; «backoffice» y «pineapple» no: se compara por palabras.
+function usaMarcaAjena(subdominio, registrable) {
+  const palabras = subdominio.flatMap((e) => e.split(/[-_\d]+/));
+  return palabras.some((p) => Object.hasOwn(MARCAS, p) && !MARCAS[p].includes(registrable));
+}
+
 const esIp = (dominio) => /^\d{1,3}(\.\d{1,3}){3}$/.test(dominio) || dominio.startsWith('[');
 
 function buscarSenales(url, dominio) {
@@ -78,10 +100,11 @@ function buscarSenales(url, dominio) {
   if (url.protocol === 'http:') ids.push('sin-cifrar');
   if (url.username || url.password) ids.push('credenciales');
   if (esDescargaPeligrosa(url)) ids.push('descarga');
-  if (!ip && etiquetas.length > 4) ids.push('subdominios');
   if (!ip) {
-    const subdominio = etiquetas.slice(0, etiquetas.length - dominioRegistrable(etiquetas).length);
-    if (subdominio.some((e) => MARCAS.some((m) => e.includes(m)))) ids.push('marca');
+    const registrable = dominioRegistrable(etiquetas);
+    const subdominio = etiquetas.slice(0, etiquetas.length - registrable.length);
+    if (subdominio.length > SUBDOMINIOS_MAXIMOS) ids.push('subdominios');
+    if (usaMarcaAjena(subdominio, registrable.join('.'))) ids.push('marca');
   }
   return ids.map((id) => ({ id, nivel: NIVEL_SENAL[id], texto: TEXTOS[id] }));
 }

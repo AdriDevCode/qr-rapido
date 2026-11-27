@@ -83,3 +83,20 @@ test('separa el dominio real del resto del nombre', () => {
   assert.equal(a('http://3232235777/').registrable, '192.168.1.1'); // una IP no se parte
   assert.equal(a('https://[::1]/').registrable, '[::1]');
 });
+test('sitios propios de una marca no dan aviso de marca', () => {
+  assert.deepEqual(ids(a('https://outlook.office.com/mail/')), []);
+  assert.deepEqual(ids(a('https://outlook.office365.com/owa/?realm=universidad.example')), []);
+  assert.deepEqual(ids(a('https://outlook.live.com/')), []);
+  assert.deepEqual(ids(a('https://appleid.apple.com/')), []);
+  assert.deepEqual(ids(a('https://login.microsoftonline.com/')), []);
+});
+test('la marca se busca como palabra, no dentro de otra', () => {
+  assert.deepEqual(ids(a('https://backoffice.ejemplo.com/')), []);
+  assert.deepEqual(ids(a('https://pineapple.example.com/')), []);
+  assert.deepEqual(ids(a('https://paypal-login.cuenta.xyz/')), ['marca']);
+  assert.deepEqual(ids(a('https://secure2-outlook.cuenta.xyz/')), ['marca']);
+});
+test('los subdominios se cuentan fuera del dominio real', () => {
+  assert.deepEqual(ids(a('https://moodle.campus.universidad.example/')), []);
+  assert.deepEqual(ids(a('https://a.b.c.d.ejemplo.com/')), ['subdominios']);
+});
