@@ -10,15 +10,17 @@ const ACORTADORES = new Set([
 
 // Marca → sus dominios propios. La marca en un subdominio de OTRO dominio es la trampa;
 // en el suyo (outlook.office.com, appleid.apple.com) es normal.
+// Fuera a propósito: sharepoint.com, amazonaws.com y googleusercontent.com, donde cualquiera crea su subdominio
+// (outlook-verify.sharepoint.com no es de Microsoft).
 const MICROSOFT = ['microsoft.com', 'office.com', 'office365.com', 'live.com', 'outlook.com', 'microsoftonline.com',
-  'sharepoint.com', 'onedrive.com', 'msn.com'];
+  'onedrive.com', 'msn.com'];
 const META = ['facebook.com', 'fb.com', 'instagram.com', 'whatsapp.com', 'whatsapp.net', 'meta.com'];
 const MARCAS = {
   paypal: ['paypal.com', 'paypal.me'],
-  google: ['google.com', 'google.com.ec', 'gmail.com', 'youtube.com', 'googleusercontent.com'],
+  google: ['google.com', 'google.com.ec', 'gmail.com', 'youtube.com'],
   microsoft: MICROSOFT, outlook: MICROSOFT, office: MICROSOFT,
   apple: ['apple.com', 'icloud.com'], icloud: ['apple.com', 'icloud.com'],
-  amazon: ['amazon.com', 'amazonaws.com'],
+  amazon: ['amazon.com'],
   netflix: ['netflix.com'],
   facebook: META, instagram: META, whatsapp: META,
   pichincha: ['pichincha.com'],
@@ -27,7 +29,9 @@ const MARCAS = {
   bancopacifico: ['bancodelpacifico.com'],
   universidad: ['universidad.example'],
 };
-const SUBDOMINIOS_MAXIMOS = 3; // más partes delante del dominio real ya es sospechoso
+const SUBDOMINIOS_MAXIMOS = 2; // tres o más partes delante del dominio real ya es sospechoso
+// Marcas cortas que forman palabras comunes («backoffice», «pineapple»): solo cuentan como palabra suelta.
+const SOLO_PALABRA = new Set(['office', 'apple']);
 
 // Sufijos de dos partes: con ellos, el dominio registrable son las tres últimas etiquetas.
 const SUFIJOS_DOBLES = new Set([
@@ -81,10 +85,14 @@ function esDescargaPeligrosa(url) {
 
 const esAcortador = (dominio) => [...ACORTADORES].some((s) => dominio === s || dominio.endsWith('.' + s));
 
-// «paypal-login» y «secure2-outlook» usan la marca; «backoffice» y «pineapple» no: se compara por palabras.
+// «paypal-login», «paypalverify» y «secure2-outlook» usan la marca; «backoffice» y «pineapple» no.
 function usaMarcaAjena(subdominio, registrable) {
   const palabras = subdominio.flatMap((e) => e.split(/[-_\d]+/));
-  return palabras.some((p) => Object.hasOwn(MARCAS, p) && !MARCAS[p].includes(registrable));
+  return Object.entries(MARCAS).some(
+    ([marca, propios]) =>
+      !propios.includes(registrable) &&
+      (SOLO_PALABRA.has(marca) ? palabras.includes(marca) : subdominio.some((e) => e.includes(marca))),
+  );
 }
 
 const esIp = (dominio) => /^\d{1,3}(\.\d{1,3}){3}$/.test(dominio) || dominio.startsWith('[');

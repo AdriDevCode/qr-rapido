@@ -26,3 +26,8 @@ test('se recorta a los bordes de la captura', () => {
 test('un clic sin arrastre no es un recorte', () => {
   assert.equal(calcularRecorte({ x: 10, y: 10, ancho: 2, alto: 2 }, { ancho: 1000, alto: 800 }, { ancho: 1000, alto: 800 }), null);
 });
+test('si la captura no tiene la forma de la ventana, cada eje usa su escala', () => {
+  // p. ej. la captura de una pantalla completa mostrada en una ventana más baja
+  assert.deepEqual(calcularRecorte({ x: 100, y: 100, ancho: 100, alto: 100 }, { ancho: 1000, alto: 500 }, { ancho: 2000, alto: 1200 }),
+    { x: 200, y: 240, ancho: 200, alto: 240 });
+});

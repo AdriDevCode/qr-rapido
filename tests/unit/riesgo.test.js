@@ -100,3 +100,17 @@ test('los subdominios se cuentan fuera del dominio real', () => {
   assert.deepEqual(ids(a('https://moodle.campus.universidad.example/')), []);
   assert.deepEqual(ids(a('https://a.b.c.d.ejemplo.com/')), ['subdominios']);
 });
+test('la marca pegada a otra palabra también cuenta, salvo office y apple', () => {
+  assert.deepEqual(ids(a('https://paypalverify.sitio-malo.com/')), ['marca']);
+  assert.deepEqual(ids(a('https://microsoftsoporte.sitio-malo.com/')), ['marca']);
+  assert.deepEqual(ids(a('https://backoffice.ejemplo.com/')), []);
+});
+test('los dominios donde cualquiera crea su subdominio no libran del aviso', () => {
+  assert.deepEqual(ids(a('https://outlook-verify.sharepoint.com/')), ['marca']);
+  assert.deepEqual(ids(a('https://amazon-login.s3.amazonaws.com/')), ['marca']);
+  assert.deepEqual(ids(a('https://google-docs.googleusercontent.com/')), ['marca']);
+});
+test('tres partes delante del dominio real ya avisan', () => {
+  assert.deepEqual(ids(a('https://a.b.c.ejemplo.com/')), ['subdominios']);
+  assert.deepEqual(ids(a('https://moodle.campus.universidad.example/')), []);
+});

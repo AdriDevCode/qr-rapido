@@ -67,5 +67,15 @@ def overlay_tardio_se_quita(e):
         e.sw.evaluate("self.qrRapido.esperaConfirmacionMs = 500")
 
 
+def ventana_modal(e):
+    # Una ventana modal (o un video a pantalla completa) queda siempre encima del overlay: se usa el respaldo.
+    page = e.abrir("modal.html")
+    e.escanear(page)
+    pestana = e.respaldo()
+    assert motivo(pestana) == "no-inyectable", pestana.url
+    pestana.wait_for_selector("#captura.lista")
+    assert e.overlays(page) == 0
+
+
 if __name__ == "__main__":
-    correr([pagina_interna, no_confirma, archivo_sin_permiso, overlay_tardio_se_quita])
+    correr([pagina_interna, no_confirma, archivo_sin_permiso, overlay_tardio_se_quita, ventana_modal])

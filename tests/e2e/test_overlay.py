@@ -85,6 +85,34 @@ def no_captura_otra_pestana(e):
     assert not [k for k, v in e.sesion().items() if k.startswith("qr:") and v.get("tieneCaptura")], "guardó una captura"
 
 
+def recarga_y_vuelve_a_abrir(e):
+    # Con el overlay abierto, el autor recarga la página: el siguiente pulso debe abrir el overlay, no «cerrarlo».
+    page = e.abrir("qr.html")
+    e.escanear(page)
+    e.overlay(page).wait_for_selector("#captura.lista")
+    page.reload()
+    page.wait_for_load_state("load")
+    time.sleep(1.1)  # límite de capturas de Chrome
+    e.escanear(page)
+    e.overlay(page).wait_for_selector("#captura.lista")
+    assert e.overlays(page) == 1
+
+
+def doble_pulso_al_abrir(e):
+    # Doble clic en el ícono: dos escaneos a la vez en la misma pestaña. Un solo overlay y ningún respaldo.
+    page = e.abrir("qr.html")
+    page.bring_to_front()
+    e.sw.evaluate(
+        """async (url) => { const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
+                            await Promise.all([self.qrRapido.iniciarEscaneo(tab), self.qrRapido.iniciarEscaneo(tab)]); }""",
+        page.url,
+    )
+    time.sleep(1)
+    assert e.overlays(page) == 1, f"overlays: {e.overlays(page)}"
+    assert not [p for p in e.contexto.pages if "scanner.html" in p.url], "abrió una pestaña de respaldo"
+
+
 if __name__ == "__main__":
     correr([overlay_aparece, segundo_pulso_cierra, esc_cierra, css_hostil, captura_no_queda_en_memoria,
-            pagina_no_roba_captura, no_captura_otra_pestana])
+            pagina_no_roba_captura, no_captura_otra_pestana,
+            recarga_y_vuelve_a_abrir, doble_pulso_al_abrir])

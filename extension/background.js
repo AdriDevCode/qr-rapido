@@ -11,6 +11,7 @@ import {
 } from './lib/sesion.js';
 
 const confirmaciones = new Map(); // tabId → resolver de la espera
+const enCurso = new Set(); // pestañas con un escaneo abriéndose (un doble clic no abre dos)
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const esLaActiva = async (tab) => (await chrome.tabs.query({ active: true, windowId: tab.windowId }))[0]?.id === tab.id;
@@ -45,15 +46,16 @@ async function abrirRespaldo(tab, motivo) {
 
 function esperarConfirmacion(tabId) {
   return new Promise((resolver) => {
+    const confirmar = () => {
+      clearTimeout(reloj);
+      if (confirmaciones.get(tabId) === confirmar) confirmaciones.delete(tabId);
+      resolver(true);
+    };
     const reloj = setTimeout(() => {
-      confirmaciones.delete(tabId);
+      if (confirmaciones.get(tabId) === confirmar) confirmaciones.delete(tabId); // solo lo suyo
       resolver(false);
     }, self.qrRapido.esperaConfirmacionMs);
-    confirmaciones.set(tabId, () => {
-      clearTimeout(reloj);
-      confirmaciones.delete(tabId);
-      resolver(true);
-    });
+    confirmaciones.set(tabId, confirmar);
   });
 }
 
@@ -62,15 +64,26 @@ async function cerrarOverlay(tabId) {
   await chrome.storage.session.remove(claveSesion(tabId));
 }
 
-async function iniciarEscaneo(tab, { rectInicial = null, aviso = null } = {}) {
+async function iniciarEscaneo(tab, opciones = {}) {
+  if (enCurso.has(tab.id)) return; // doble clic mientras se abre: se ignora el segundo
+  enCurso.add(tab.id);
+  try {
+    await escanear(tab, opciones);
+  } finally {
+    enCurso.delete(tab.id);
+  }
+}
+
+async function escanear(tab, { rectInicial = null, aviso = null }) {
   const t0 = Date.now();
   const clave = claveSesion(tab.id);
 
-  // Segundo pulso con el overlay abierto: se cierra.
+  // Segundo pulso con el overlay abierto: se cierra. Si ya no estaba (la página navegó), se abre uno nuevo.
   const previo = (await chrome.storage.session.get(clave))[clave];
   if (previo?.confirmado) {
-    await cerrarOverlay(tab.id);
-    return;
+    const quitado = await chrome.tabs.sendMessage(tab.id, { tipo: 'quitar-overlay' }).catch(() => false);
+    await chrome.storage.session.remove(clave);
+    if (quitado) return;
   }
   if (necesitaPermisoArchivos(tab.url, await chrome.extension.isAllowedFileSchemeAccess())) {
     return abrirRespaldo(tab, 'archivos');
@@ -87,9 +100,13 @@ async function iniciarEscaneo(tab, { rectInicial = null, aviso = null } = {}) {
   }
 
   const confirmado = esperarConfirmacion(tab.id);
+  let montaje;
   try {
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['inject.js'] });
+    [montaje] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['inject.js'] });
   } catch {
+    montaje = null;
+  }
+  if (montaje?.result !== 'montado') {
     confirmaciones.delete(tab.id);
     return abrirRespaldo(tab, 'no-inyectable');
   }
@@ -101,11 +118,11 @@ async function iniciarEscaneo(tab, { rectInicial = null, aviso = null } = {}) {
 async function responderOverlayListo(tabId) {
   const confirmar = confirmaciones.get(tabId);
   if (!confirmar) return null;
+  confirmar(); // antes de cualquier espera: el temporizador ya no puede abrir el respaldo
   const clave = claveSesion(tabId);
   const datos = (await chrome.storage.session.get(clave))[clave];
   if (!datos?.captura) return null;
   await chrome.storage.session.set({ [clave]: { confirmado: true, t0: datos.t0 } });
-  confirmar();
   return { captura: datos.captura, rectInicial: datos.rectInicial, aviso: datos.aviso, t0: datos.t0 };
 }
 
@@ -180,6 +197,10 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 chrome.action.onClicked.addListener((tab) => iniciarEscaneo(tab));
 
 chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(claveSesion(tabId)));
+// Al navegar, el overlay de esa pestaña desaparece con la página: se olvida su estado.
+chrome.tabs.onUpdated.addListener((tabId, cambio) => {
+  if (cambio.status === 'loading' && !enCurso.has(tabId)) chrome.storage.session.remove(claveSesion(tabId));
+});
 
 // Gancho para las pruebas en el navegador (Playwright no puede pulsar el botón de la barra).
 // esperaConfirmacionMs: 500 ms dice el diseño; las pruebas lo bajan a 0 para simular un overlay que llega tarde.

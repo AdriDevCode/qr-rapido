@@ -12,7 +12,7 @@ import { mostrarAviso, mostrarResultado, quitarPanel } from './ui/resultado.js';
 
 const EXPLICACIONES = {
   'no-inyectable':
-    'Esta página no deja dibujar encima (por ejemplo, un PDF), así que la captura se abrió aquí. Arrastra un recuadro sobre el código QR.',
+    'En esta página no se puede dibujar encima (por ejemplo, un PDF, un video a pantalla completa o una ventana emergente), así que la captura se abrió aquí. Arrastra un recuadro sobre el código QR.',
   'sin-captura':
     'Chrome no deja capturar esta página: sus páginas internas y la tienda están protegidas. Haz una captura con Win+Shift+S y pégala aquí con Ctrl+V, o arrastra aquí una imagen.',
   archivos:
