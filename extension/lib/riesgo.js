@@ -1,0 +1,80 @@
+// Clasifica lo que trae un QR y, si es un enlace web, busca las trampas típicas de los QR de phishing.
+// Todo es local: nada se consulta por internet. El mejor veredicto es «sin señales de riesgo», nunca «seguro».
+
+const ESQUEMAS_PELIGROSOS = new Set(['javascript:', 'data:', 'file:', 'blob:', 'vbscript:']);
+
+const ACORTADORES = new Set([
+  'bit.ly', 'bitly.com', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'cutt.ly', 'rebrand.ly',
+  'shorturl.at', 'tiny.cc', 'rb.gy', 't.ly', 'qrco.de', 's.id', 'v.gd', 'lnkd.in', 'linktr.ee', 'surl.li', 'me-qr.com',
+]);
+
+const MARCAS = [
+  'paypal', 'google', 'microsoft', 'outlook', 'office', 'apple', 'icloud', 'amazon', 'netflix', 'facebook', 'instagram',
+  'whatsapp', 'pichincha', 'produbanco', 'bancoguayaquil', 'bancopacifico', 'universidad',
+];
+
+// Sufijos de dos partes: con ellos, el dominio registrable son las tres últimas etiquetas.
+const SUFIJOS_DOBLES = new Set([
+  'com.ec', 'edu.ec', 'gob.ec', 'org.ec', 'net.ec', 'co.uk', 'com.br', 'com.ar', 'com.mx', 'com.co', 'com.pe', 'com.au',
+]);
+
+const DESCARGA_PELIGROSA = /\.(apk|xapk|exe|msi|bat|cmd|ps1|vbs|scr|jar|appx|msix|dmg|pkg|iso)$/i;
+
+const TEXTOS = {
+  ip: 'Usa una dirección IP en vez de un nombre de sitio: los sitios legítimos casi nunca lo hacen.',
+  punycode: 'El nombre del sitio tiene letras de otros alfabetos que pueden imitar a las normales.',
+  acortador: 'Es un enlace acortado: no se ve a qué sitio lleva de verdad hasta abrirlo.',
+  'sin-cifrar': 'La conexión no está cifrada (http:): lo que escribas en ese sitio puede leerse por el camino.',
+  credenciales: 'La dirección tiene un «@»: lo que va antes no es el sitio, el sitio real es lo que va después.',
+  descarga: 'Descarga directamente un programa o una app: no lo instales si no lo esperabas.',
+  subdominios: 'El nombre del sitio tiene muchas partes, un truco para esconder el sitio real.',
+  marca: 'Usa el nombre de una marca o institución conocida delante de otro sitio que no es el suyo.',
+};
+
+const NIVEL_SENAL = {
+  ip: 'alto', punycode: 'alto', acortador: 'precaucion', 'sin-cifrar': 'precaucion', credenciales: 'alto',
+  descarga: 'alto', subdominios: 'precaucion', marca: 'alto',
+};
+
+function leerUrl(texto) {
+  try {
+    return new URL(texto);
+  } catch {
+    return null;
+  }
+}
+
+function dominioRegistrable(etiquetas) {
+  const dos = etiquetas.slice(-2).join('.');
+  return SUFIJOS_DOBLES.has(dos) ? etiquetas.slice(-3) : etiquetas.slice(-2);
+}
+
+function buscarSenales(url, dominio) {
+  const ids = [];
+  const etiquetas = dominio.split('.');
+  const esIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(dominio) || dominio.startsWith('[');
+
+  if (esIp) ids.push('ip');
+  if (etiquetas.some((e) => e.startsWith('xn--'))) ids.push('punycode');
+  if (ACORTADORES.has(dominio)) ids.push('acortador');
+  if (url.protocol === 'http:') ids.push('sin-cifrar');
+  if (url.username || url.password) ids.push('credenciales');
+  if (DESCARGA_PELIGROSA.test(url.pathname)) ids.push('descarga');
+  if (!esIp && etiquetas.length > 4) ids.push('subdominios');
+  if (!esIp) {
+    const subdominio = etiquetas.slice(0, etiquetas.length - dominioRegistrable(etiquetas).length);
+    if (subdominio.some((e) => MARCAS.some((m) => e.includes(m)))) ids.push('marca');
+  }
+  return ids.map((id) => ({ id, nivel: NIVEL_SENAL[id], texto: TEXTOS[id] }));
+}
+
+export function analizarContenido(texto) {
+  const url = leerUrl(texto.trim());
+  if (url && ESQUEMAS_PELIGROSOS.has(url.protocol)) return { tipo: 'peligroso', texto, esquema: url.protocol };
+  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) return { tipo: 'texto', texto };
+
+  const dominio = url.hostname.replace(/\.$/, '');
+  const senales = buscarSenales(url, dominio);
+  const nivel = senales.some((s) => s.nivel === 'alto') ? 'alto' : senales.length ? 'precaucion' : 'ninguno';
+  return { tipo: 'enlace', url: url.href, dominio, nivel, senales };
+}

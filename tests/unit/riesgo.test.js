@@ -1,0 +1,62 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { analizarContenido as a } from '../../extension/lib/riesgo.js';
+
+const ids = (r) => r.senales.map((s) => s.id).sort();
+
+test('enlace limpio', () => {
+  const r = a('https://www.universidad.example/carreras');
+  assert.equal(r.tipo, 'enlace');
+  assert.equal(r.dominio, 'www.universidad.example');
+  assert.equal(r.nivel, 'ninguno');
+  assert.deepEqual(r.senales, []);
+});
+test('esquemas peligrosos disfrazados', () => {
+  for (const t of ['javascript:alert(1)', 'JavaScript:alert(1)', '  javascript:alert(1)', 'java\nscript:alert(1)',
+    'java\tscript:alert(1)', 'data:text/html,<b>x</b>', 'file:///C:/x.txt', 'vbscript:x', 'blob:https://a/b'])
+    assert.equal(a(t).tipo, 'peligroso', JSON.stringify(t));
+});
+test('texto y dominio sin esquema son texto', () => {
+  assert.equal(a('Hola mundo').tipo, 'texto');
+  assert.equal(a('www.universidad.example').tipo, 'texto');
+  assert.equal(a('WIFI:T:WPA;S:Aula;P:clave;;').tipo, 'texto');
+});
+test('IP en decimal y hexadecimal', () => {
+  assert.deepEqual(ids(a('http://3232235777/login')), ['ip', 'sin-cifrar']);
+  assert.deepEqual(ids(a('https://0xC0A80001/')), ['ip']);
+  assert.equal(a('https://[::1]/').senales[0].id, 'ip');
+});
+test('punycode', () => {
+  const r = a('https://\u0430pple.com/'); // «а» cirílica
+  assert.ok(r.dominio.startsWith('xn--'), r.dominio);
+  assert.deepEqual(ids(r), ['punycode']);
+  assert.equal(r.nivel, 'alto');
+});
+test('acortador y http', () => {
+  const r = a('http://bit.ly/abc');
+  assert.deepEqual(ids(r), ['acortador', 'sin-cifrar']);
+  assert.equal(r.nivel, 'precaucion');
+});
+test('credenciales en la dirección', () => {
+  assert.deepEqual(ids(a('https://banco.com@otro.sitio/')), ['credenciales']);
+});
+test('descarga peligrosa', () => {
+  assert.deepEqual(ids(a('https://ejemplo.com/factura.pdf.exe')), ['descarga']);
+  assert.deepEqual(ids(a('https://ejemplo.com/app.APK')), ['descarga']);
+});
+test('marca en el subdominio', () => {
+  assert.deepEqual(ids(a('https://paypal.com.cuenta-segura.xyz/')), ['marca']);
+  assert.deepEqual(ids(a('https://login.universidad.com.ec.verifica.net/')), ['marca', 'subdominios']);
+  assert.deepEqual(ids(a('https://www.paypal.com/')), []); // la marca es el dominio registrable
+  assert.deepEqual(ids(a('https://sga.universidad.example/')), []); // sufijo edu.ec
+});
+test('demasiados subdominios', () => {
+  assert.deepEqual(ids(a('https://a.b.c.d.ejemplo.com/')), ['subdominios']);
+});
+test('punto final y mayúsculas del dominio', () => {
+  assert.equal(a('HTTPS://WWW.UNIVERSIDAD.EXAMPLE./').dominio, 'www.universidad.example');
+});
+test('cada señal trae su explicación en español', () => {
+  const r = a('http://paypal.com.3232235777.bit.ly/x.exe');
+  for (const s of r.senales) assert.ok(s.texto.length > 10, s.id);
+});
