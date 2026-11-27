@@ -1,7 +1,8 @@
 // Script mínimo que se inyecta en la página al pulsar el botón: solo pone (o quita) el marco del overlay.
 // El overlay es una página de la extensión dentro de un iframe: la página no puede leer su contenido.
-// Devuelve 'no-montado' si algo de la página queda siempre encima (pantalla completa, ventana modal): el overlay
-// no se vería o no se podría usar, así que el service worker abre la pestaña de respaldo.
+// Devuelve 'no-montado' si el overlay no se vería bien: algo queda siempre encima (pantalla completa, ventana
+// modal) o hay zoom con dos dedos del touchpad (el overlay se ampliaría otra vez). Entonces el service worker abre
+// la pestaña de respaldo, que muestra justo lo que hay en pantalla.
 (() => {
   const SELECTOR = 'iframe[data-qr-rapido]';
 
@@ -11,7 +12,8 @@
     chrome.runtime.sendMessage({ tipo: 'cerrar' });
     return 'cerrado';
   }
-  if (document.fullscreenElement || document.querySelector(':modal')) return 'no-montado';
+  const zoomTouchpad = Math.abs((globalThis.visualViewport?.scale ?? 1) - 1) > 0.01;
+  if (document.fullscreenElement || document.querySelector(':modal') || zoomTouchpad) return 'no-montado';
 
   const marco = document.createElement('iframe');
   marco.setAttribute('data-qr-rapido', '');

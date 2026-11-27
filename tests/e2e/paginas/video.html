@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>QR en un video</title>
+<style>
+  body { margin: 0; background: #000; }
+  video { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+  button { position: absolute; left: 8px; top: 8px; z-index: 1; }
+</style>
+<video id="v" src="../fixtures/qr-video.webm" autoplay muted loop playsinline></video>
+<button id="completa" onclick="document.getElementById('v').requestFullscreen()">Pantalla completa</button>
