@@ -22,19 +22,30 @@ test('la extensión pesa menos de 400 KB', () => {
   assert.ok(total < 409600, `pesa ${total} bytes`);
 });
 
-test('fuera de vendor/ no hay red ni almacenamiento en disco', () => {
-  const prohibido = /fetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|importScripts|storage\.local|storage\.sync|https?:\/\//;
+// Red, almacenamiento persistente y código dinámico. chrome.storage.session (en memoria) sí está permitido.
+const PROHIBIDO = new RegExp([
+  'fetch\\s*\\(', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'RTCPeerConnection', 'sendBeacon', 'importScripts',
+  'connectNative', 'sendNativeMessage', 'localStorage', 'sessionStorage', 'indexedDB', 'document\\.cookie',
+  'storage\\.local', 'storage\\.sync', '\\beval\\s*\\(', 'new\\s+Function', 'https?:\\/\\/',
+].join('|'));
+
+test('fuera de vendor/ no hay red, almacenamiento persistente ni código dinámico', () => {
   for (const p of todos().filter((p) => !esVendor(p) && esTexto(p) && !p.endsWith('.md'))) {
-    const m = readFileSync(p, 'utf8').match(prohibido);
+    const m = readFileSync(p, 'utf8').match(PROHIBIDO);
     assert.equal(m, null, `${p} contiene «${m?.[0]}»`);
   }
 });
 
+test('vendor/ tiene solo jsQR, su licencia y su LEEME', () => {
+  assert.deepEqual(readdirSync(join(RAIZ, 'vendor')).sort(), ['LEEME.md', 'jsQR.LICENSE', 'jsQR.js']);
+});
+
 test('jsQR no hace red', () => {
-  // Las líneas de comentario no cuentan: jsQR cita en uno el artículo de Wikipedia sobre el algoritmo de Bresenham.
-  const codigo = readFileSync(join(RAIZ, 'vendor', 'jsQR.js'), 'utf8')
-    .split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l)).join('\n');
-  assert.equal(codigo.match(/fetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|importScripts|https?:\/\//), null);
+  // Se revisa el archivo entero. La única dirección permitida es la de un comentario que cita el artículo de
+  // Wikipedia sobre el algoritmo de Bresenham.
+  const codigo = readFileSync(join(RAIZ, 'vendor', 'jsQR.js'), 'utf8');
+  const red = /fetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|importScripts|https?:\/\/[^\s'"]*/g;
+  assert.deepEqual(codigo.match(red), ['http://en.wikipedia.org/wiki/Bresenham']);
 });
 
 test('jsQR coincide con la huella anotada en LEEME.md', () => {
