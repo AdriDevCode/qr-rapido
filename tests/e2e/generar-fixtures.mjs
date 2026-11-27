@@ -14,6 +14,7 @@ const fixtures = [
   ['qr-largo.png', 'BEGIN:VCARD\nNOTE:' + 'x'.repeat(1000) + '\nEND:VCARD', { width: 640 }],
   ['qr-peligroso.png', 'javascript:alert(1)', { width: 300 }],
   ['qr-riesgo.png', 'https://paypal.com.cuenta-segura.xyz/', { width: 300 }],
+  ['qr-denso.png', 'BEGIN:VCARD\nNOTE:' + 'x'.repeat(1000) + '\nEND:VCARD', { width: 450 }], // para el banco
 ];
 for (const [nombre, texto, opciones] of fixtures) {
   await QRCode.toFile(`${DIR}/${nombre}`, texto, { margin: 4, color: negro, errorCorrectionLevel: 'M', ...opciones });
