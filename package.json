@@ -1,0 +1,13 @@
+{
+  "name": "qr-rapido",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.js\"",
+    "vendorizar": "node scripts/vendorizar-jsqr.mjs"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0",
+    "qrcode": "1.5.4"
+  }
+}
