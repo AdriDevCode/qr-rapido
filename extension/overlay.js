@@ -5,6 +5,7 @@ import { decodificarQR } from './lib/decodificar.js';
 import { calcularRecorte } from './lib/escala.js';
 import { analizarContenido } from './lib/riesgo.js';
 import { imagenDesdeArchivo, recortarImagen } from './ui/imagen.js';
+import { copiarTexto } from './ui/portapapeles.js';
 import { crearSelector } from './ui/recorte.js';
 import { mostrarAviso, mostrarResultado, quitarPanel } from './ui/resultado.js';
 
@@ -20,22 +21,6 @@ let bitmapListo = null; // promesa del ImageBitmap de la captura
 
 const cerrar = () => chrome.runtime.sendMessage({ tipo: 'cerrar' });
 const medir = (datos) => chrome.runtime.sendMessage({ tipo: 'medicion', datos });
-
-async function copiarTexto(texto) {
-  try {
-    await navigator.clipboard.writeText(texto);
-    return;
-  } catch {
-    // Sin permiso del portapapeles en este marco: el método antiguo funciona tras un clic.
-  }
-  const area = document.createElement('textarea');
-  area.value = texto;
-  area.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
-  document.body.append(area);
-  area.select();
-  document.execCommand('copy');
-  area.remove();
-}
 
 const acciones = {
   copiar: copiarTexto,

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { capturarConReintento, claveSesion, guardarCapturaConRespaldo } from '../../extension/lib/sesion.js';
+import { capturarConReintento, claveSesion, guardarCapturaConRespaldo, necesitaPermisoArchivos } from '../../extension/lib/sesion.js';
 
 test('clave de sesión por pestaña', () => {
   assert.equal(claveSesion(42), 'qr:42');
@@ -56,4 +56,11 @@ test('otro error de captura no se reintenta', async () => {
     async (ms) => { esperas.push(ms); });
   await assert.rejects(capturar('png'), /Cannot access/);
   assert.deepEqual(esperas, []);
+});
+
+test('un archivo local sin el permiso de archivos va al respaldo con su explicación', () => {
+  assert.equal(necesitaPermisoArchivos('file:///C:/Users/x/factura.pdf', false), true);
+  assert.equal(necesitaPermisoArchivos('file:///C:/Users/x/factura.pdf', true), false);
+  assert.equal(necesitaPermisoArchivos('https://universidad.example/', false), false);
+  assert.equal(necesitaPermisoArchivos(undefined, false), false);
 });

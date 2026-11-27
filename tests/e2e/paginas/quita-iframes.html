@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Página que borra iframes</title>
+<style> body { margin: 0; background: #fff; } #qr { position: absolute; left: 40px; top: 40px; width: 300px; height: 300px; } </style>
+<img id="qr" src="../fixtures/qr-normal.png" alt="">
+<script>
+  // Una página hostil real: borra cualquier iframe que se le añada.
+  new MutationObserver(() => document.querySelectorAll('iframe').forEach((f) => f.remove()))
+    .observe(document.documentElement, { childList: true, subtree: true });
+</script>

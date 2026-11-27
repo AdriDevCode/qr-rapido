@@ -35,3 +35,7 @@ export function capturarConReintento(capturar, esperar) {
     }
   };
 }
+
+// Chrome no deja capturar ni dibujar en archivos abiertos desde el disco (file://) sin el interruptor
+// «Permitir el acceso a URLs de archivo» de la extensión.
+export const necesitaPermisoArchivos = (url, permitido) => typeof url === 'string' && url.startsWith('file:') && !permitido;

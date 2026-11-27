@@ -25,7 +25,7 @@ RAIZ = pathlib.Path(__file__).resolve().parents[2]
 TOPE_PRUEBA_S = 120  # una prueba colgada imprime dónde quedó y termina el proceso
 E2E = RAIZ / "tests" / "e2e"
 PUERTOS = (8781, 8782)
-PERMITIDO = ("chrome-extension://", "data:", "blob:", "about:", "chrome://") + tuple(
+PERMITIDO = ("chrome-extension://", "data:", "blob:", "about:", "chrome://", "file://") + tuple(
     f"http://127.0.0.1:{p}/" for p in PUERTOS
 )
 
@@ -114,7 +114,9 @@ class Entorno:
         page.bring_to_front()
         return self.sw.evaluate(
             """async ([url, opciones]) => {
-                const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
+                // Las páginas internas (chrome://) no muestran su dirección sin el permiso tabs: se usa la activa.
+                const tab = (await chrome.tabs.query({})).find((t) => t.url === url)
+                  ?? (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
                 if (!tab) throw new Error('no encuentro la pestaña ' + url);
                 await self.qrRapido.iniciarEscaneo(tab, opciones);
                 return tab.id;
@@ -141,6 +143,15 @@ class Entorno:
             lambda: next((f for f in page.frames if f.url.startswith("chrome-extension://") and "overlay.html" in f.url), None),
             mensaje="no apareció el marco del overlay",
         )
+
+    def respaldo(self):
+        """La pestaña de respaldo (scanner.html) que abrió la extensión."""
+        def buscar():
+            # La API síncrona de Playwright solo procesa «se abrió una pestaña» durante una llamada: se hace una.
+            self.sw.evaluate("0")
+            return next((p for p in self.contexto.pages if "scanner.html" in p.url), None)
+
+        return esperar(buscar, mensaje="no se abrió la pestaña de respaldo")
 
     def limpiar(self):
         for p in self.contexto.pages[1:]:

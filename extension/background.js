@@ -3,9 +3,13 @@
 // Si el overlay no confirma en 500 ms, se usa la pestaña de respaldo.
 
 import { esDeLaExtension, medicionValida } from './lib/mensajes.js';
-import { capturarConReintento, claveSesion, guardarCapturaConRespaldo } from './lib/sesion.js';
+import {
+  capturarConReintento,
+  claveSesion,
+  guardarCapturaConRespaldo,
+  necesitaPermisoArchivos,
+} from './lib/sesion.js';
 
-const ESPERA_CONFIRMACION = 500;
 const confirmaciones = new Map(); // tabId → resolver de la espera
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -19,9 +23,13 @@ async function anotarMedicion(datos) {
   await chrome.storage.session.set({ mediciones: { ...mediciones, ...datos } });
 }
 
+// Pestaña propia para cuando no se puede dibujar sobre la página: PDF, páginas internas, archivos sin permiso.
 async function abrirRespaldo(tab, motivo) {
   await chrome.storage.session.set({ ultimoRespaldo: motivo });
-  console.warn('[QR Rápido] respaldo', motivo);
+  // Si el overlay llegó a ponerse pero no confirmó a tiempo, se quita: nunca las dos cosas a la vez.
+  if (motivo === 'no-inyectable') await chrome.tabs.sendMessage(tab.id, { tipo: 'quitar-overlay' }).catch(() => {});
+  const url = chrome.runtime.getURL(`scanner.html?tab=${tab.id}&motivo=${motivo}`);
+  await chrome.tabs.create({ url, index: tab.index + 1 });
 }
 
 function esperarConfirmacion(tabId) {
@@ -29,7 +37,7 @@ function esperarConfirmacion(tabId) {
     const reloj = setTimeout(() => {
       confirmaciones.delete(tabId);
       resolver(false);
-    }, ESPERA_CONFIRMACION);
+    }, self.qrRapido.esperaConfirmacionMs);
     confirmaciones.set(tabId, () => {
       clearTimeout(reloj);
       confirmaciones.delete(tabId);
@@ -53,6 +61,9 @@ async function iniciarEscaneo(tab, { rectInicial = null, aviso = null } = {}) {
     await cerrarOverlay(tab.id);
     return;
   }
+  if (necesitaPermisoArchivos(tab.url, await chrome.extension.isAllowedFileSchemeAccess())) {
+    return abrirRespaldo(tab, 'archivos');
+  }
 
   const { formato } = await guardarCapturaConRespaldo({
     capturar: capturarConReintento((f) => capturarPestana(tab.windowId, f), dormir),
@@ -64,7 +75,7 @@ async function iniciarEscaneo(tab, { rectInicial = null, aviso = null } = {}) {
   try {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['inject.js'] });
   } catch {
-    confirmaciones.get(tab.id)?.();
+    confirmaciones.delete(tab.id);
     return abrirRespaldo(tab, 'no-inyectable');
   }
   if (!(await confirmado)) return abrirRespaldo(tab, 'no-inyectable');
@@ -109,4 +120,5 @@ chrome.action.onClicked.addListener((tab) => iniciarEscaneo(tab));
 chrome.tabs.onRemoved.addListener((tabId) => chrome.storage.session.remove(claveSesion(tabId)));
 
 // Gancho para las pruebas en el navegador (Playwright no puede pulsar el botón de la barra).
-self.qrRapido = { iniciarEscaneo };
+// esperaConfirmacionMs: 500 ms dice el diseño; las pruebas lo bajan a 0 para simular un overlay que llega tarde.
+self.qrRapido = { iniciarEscaneo, esperaConfirmacionMs: 500 };
