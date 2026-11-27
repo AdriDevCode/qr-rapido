@@ -2,6 +2,7 @@
 // Captura la pestaña ANTES de dibujar nada, guarda la captura en storage.session (en memoria) y pone el overlay.
 // Si el overlay no confirma en 500 ms, se usa la pestaña de respaldo.
 
+import { esDeLaExtension, medicionValida } from './lib/mensajes.js';
 import { capturarConReintento, claveSesion, guardarCapturaConRespaldo } from './lib/sesion.js';
 
 const ESPERA_CONFIRMACION = 500;
@@ -69,24 +70,37 @@ async function iniciarEscaneo(tab, { rectInicial = null, aviso = null } = {}) {
   if (!(await confirmado)) return abrirRespaldo(tab, 'no-inyectable');
 }
 
+// La captura se entrega UNA vez, solo mientras se espera la confirmación de un escaneo que acaba de empezar,
+// y se borra de storage.session en el mismo momento: después vive solo en la memoria del overlay.
 async function responderOverlayListo(tabId) {
+  const confirmar = confirmaciones.get(tabId);
+  if (!confirmar) return null;
   const clave = claveSesion(tabId);
   const datos = (await chrome.storage.session.get(clave))[clave];
-  if (!datos) return null;
-  await chrome.storage.session.set({ [clave]: { ...datos, confirmado: true } });
-  confirmaciones.get(tabId)?.();
+  if (!datos?.captura) return null;
+  await chrome.storage.session.set({ [clave]: { confirmado: true, t0: datos.t0 } });
+  confirmar();
   return { captura: datos.captura, rectInicial: datos.rectInicial, aviso: datos.aviso, t0: datos.t0 };
 }
 
 chrome.runtime.onMessage.addListener((mensaje, remitente, responder) => {
-  const tabId = remitente.tab?.id;
-  if (tabId === undefined) return false;
+  // Solo esta extensión puede escribirle (no hay externally_connectable); además, siempre desde una pestaña.
+  if (remitente.id !== chrome.runtime.id || !Number.isInteger(remitente.tab?.id)) return false;
+  const tabId = remitente.tab.id;
+  if (mensaje?.tipo === 'cerrar') {
+    cerrarOverlay(tabId);
+    return false;
+  }
+  // Lo demás solo desde páginas de la extensión, no desde el script inyectado en la página.
+  if (!esDeLaExtension(remitente, chrome.runtime.id)) return false;
   if (mensaje.tipo === 'overlay-listo') {
     responderOverlayListo(tabId).then(responder);
     return true;
   }
-  if (mensaje.tipo === 'cerrar') cerrarOverlay(tabId);
-  if (mensaje.tipo === 'medicion') anotarMedicion(mensaje.datos);
+  if (mensaje.tipo === 'medicion') {
+    const medicion = medicionValida(mensaje.datos);
+    if (medicion) anotarMedicion(medicion);
+  }
   return false;
 });
 

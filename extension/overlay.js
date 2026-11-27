@@ -13,7 +13,8 @@ document.addEventListener('keydown', (evento) => {
 
 const datos = await chrome.runtime.sendMessage({ tipo: 'overlay-listo' });
 if (!datos?.captura) {
-  cerrar();
+  // Sin captura no se cierra nada: una copia montada por otra página no debe poder cerrar el overlay de verdad.
+  document.getElementById('raiz').textContent = 'No hay captura. Pulsa otra vez el botón de QR Rápido.';
 } else {
   imagen.src = datos.captura;
   await imagen.decode();

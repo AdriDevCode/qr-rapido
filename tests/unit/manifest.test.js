@@ -20,3 +20,6 @@ test('atajo, CSP y recursos con dirección dinámica', () => {
 test('nombre en español', () => {
   assert.equal(m.name, 'QR Rápido');
 });
+test('las páginas web solo pueden cargar overlay.html', () => {
+  assert.deepEqual(m.web_accessible_resources.flatMap((w) => w.resources), ['overlay.html']);
+});
