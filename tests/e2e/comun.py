@@ -5,6 +5,7 @@ Carga una COPIA de extension/ en el Chromium de Playwright. Solo en esa copia se
 activeTab en el uso real. Sirve tests/e2e/ en dos orígenes (8781 y 8782) y registra cualquier petición de red
 que no sea a esos servidores locales: si la extensión hiciera red, la prueba sin_red fallaría.
 """
+import faulthandler
 import functools
 import http.server
 import json
@@ -18,7 +19,10 @@ import traceback
 
 from playwright.sync_api import sync_playwright
 
+sys.stdout.reconfigure(line_buffering=True)  # que se vea cada resultado al momento, también en un archivo
+
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
+TOPE_PRUEBA_S = 120  # una prueba colgada imprime dónde quedó y termina el proceso
 E2E = RAIZ / "tests" / "e2e"
 PUERTOS = (8781, 8782)
 PERMITIDO = ("chrome-extension://", "data:", "blob:", "about:", "chrome://") + tuple(
@@ -169,8 +173,10 @@ def correr_grupos(grupos):
 
 def _correr_grupo(pruebas, opciones_entorno):
     fallos = 0
+    faulthandler.dump_traceback_later(TOPE_PRUEBA_S, exit=True)  # también abrir el navegador tiene tope
     with Entorno(**opciones_entorno) as entorno:
         for prueba in pruebas:
+            faulthandler.dump_traceback_later(TOPE_PRUEBA_S, exit=True)
             try:
                 prueba(entorno)
                 print(f"OK     {prueba.__name__}")
@@ -179,10 +185,13 @@ def _correr_grupo(pruebas, opciones_entorno):
                 print(f"FALLA  {prueba.__name__}: {error}")
                 traceback.print_exc(limit=2)
             finally:
+                faulthandler.cancel_dump_traceback_later()
                 entorno.limpiar()
+        faulthandler.dump_traceback_later(TOPE_PRUEBA_S, exit=True)  # y cerrarlo
         if entorno.externas:
             fallos += 1
             print(f"FALLA  sin_red: {entorno.externas}")
         else:
             print("OK     sin_red")
+    faulthandler.cancel_dump_traceback_later()
     return fallos

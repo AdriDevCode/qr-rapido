@@ -8,7 +8,6 @@ import { imagenDesdeArchivo, recortarImagen } from './ui/imagen.js';
 import { crearSelector } from './ui/recorte.js';
 import { mostrarAviso, mostrarResultado, quitarPanel } from './ui/resultado.js';
 
-const imagen = document.getElementById('captura');
 const capa = document.getElementById('capa');
 const ayuda = document.getElementById('ayuda');
 const raiz = document.getElementById('raiz');
@@ -114,8 +113,13 @@ if (!datos?.captura) {
   // Sin captura no se cierra nada: una copia montada por otra página no debe poder cerrar el overlay de verdad.
   raiz.textContent = 'No hay captura. Pulsa otra vez el botón de QR Rápido.';
 } else {
+  // La imagen se crea ya con su captura: nunca hay un <img> vacío en la página.
+  const imagen = document.createElement('img');
+  imagen.id = 'captura';
+  imagen.alt = '';
   imagen.src = datos.captura;
   await imagen.decode();
+  document.body.prepend(imagen);
   imagen.classList.add('lista');
   bitmapListo = createImageBitmap(imagen);
   requestAnimationFrame(() => medir({ arranqueMs: Date.now() - datos.t0 }));
