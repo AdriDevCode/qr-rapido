@@ -48,7 +48,7 @@ test('límite de capturas por segundo → espera y reintenta una vez', async () 
     async (ms) => { esperas.push(ms); },
   );
   assert.equal(await capturar('png'), 'data:png');
-  assert.deepEqual(esperas, [650]);
+  assert.deepEqual(esperas, [1000]); // medido: la ventana dura 1 s desde la primera captura
 });
 test('otro error de captura no se reintenta', async () => {
   const esperas = [];

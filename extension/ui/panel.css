@@ -1,0 +1,62 @@
+/* Panel de resultado de QR Rápido (lo usan el overlay y la pestaña de respaldo). Fuentes del sistema. */
+:root {
+  --fondo: #ffffff;
+  --texto: #111827;
+  --suave: #4b5563;
+  --borde: #d1d5db;
+  --caja: #f3f4f6;
+  --marca: #1e3a8a;
+  --marca-texto: #ffffff;
+  --ok: #065f46;
+  --ok-fondo: #d1fae5;
+  --cuidado: #78350f;
+  --cuidado-fondo: #fef3c7;
+  --peligro: #991b1b;
+  --peligro-fondo: #fee2e2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #1f2937; --texto: #f9fafb; --suave: #d1d5db; --borde: #4b5563; --caja: #111827;
+    --marca: #93c5fd; --marca-texto: #0b1220;
+    --ok: #a7f3d0; --ok-fondo: #064e3b; --cuidado: #fde68a; --cuidado-fondo: #78350f;
+    --peligro: #fecaca; --peligro-fondo: #7f1d1d;
+  }
+}
+
+#panel {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  box-sizing: border-box; width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto;
+  padding: 24px 24px 20px; border-radius: 14px; background: var(--fondo); color: var(--texto);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.35); cursor: default; user-select: text;
+  font: 15px/1.45 system-ui, "Segoe UI", sans-serif;
+}
+#panel h2 { margin: 0 32px 8px 0; font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; }
+#panel .dominio { font-size: 26px; font-weight: 400; color: var(--suave); }
+#panel .dominio .real { font-weight: 700; color: var(--texto); }
+#panel .etiqueta { margin: 0 0 2px; font-size: 13px; color: var(--suave); }
+#panel .contenido {
+  margin: 0 0 14px; padding: 10px 12px; max-height: 40vh; overflow: auto; border-radius: 8px;
+  background: var(--caja); color: var(--suave); font: 13px/1.4 ui-monospace, Consolas, monospace;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+#panel .mensaje { margin: 0 0 16px; color: var(--suave); }
+#panel .nivel { display: inline-block; margin: 0 0 8px; padding: 3px 10px; border-radius: 999px; font-weight: 600; font-size: 14px; }
+#panel .nivel-ninguno { color: var(--ok); background: var(--ok-fondo); }
+#panel .nivel-precaucion { color: var(--cuidado); background: var(--cuidado-fondo); }
+#panel .nivel-alto { color: var(--peligro); background: var(--peligro-fondo); }
+#panel p.mensaje.nivel-alto { display: block; padding: 8px 12px; border-radius: 8px; font-weight: 500; }
+#panel .senales { margin: 4px 0 14px; padding-left: 20px; }
+#panel .senal { margin: 4px 0; }
+#panel .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+#panel button {
+  padding: 9px 16px; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo); color: var(--texto);
+  font: 600 14px/1 system-ui, "Segoe UI", sans-serif; cursor: pointer;
+}
+#panel button:hover { background: var(--caja); }
+#panel button:focus-visible { outline: 3px solid var(--marca); outline-offset: 2px; }
+#panel button.principal { border-color: var(--marca); background: var(--marca); color: var(--marca-texto); }
+#panel button.peligro { border-color: var(--peligro); background: var(--peligro-fondo); color: var(--peligro); }
+#panel button.cerrar {
+  position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; border: 0;
+  background: transparent; font-size: 22px; font-weight: 400; color: var(--suave);
+}

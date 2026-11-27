@@ -20,7 +20,7 @@ def segundo_pulso_cierra(e):
     page = e.abrir("qr.html")
     tab = e.escanear(page)
     e.escanear(page)
-    esperar(lambda: e.overlays(page) == 0, mensaje="el segundo pulso no cerró el overlay")
+    esperar(lambda: e.overlays(page) == 0, mensaje=f"el segundo pulso no cerró el overlay; sesión: {e.sesion()}")
     esperar(lambda: f"qr:{tab}" not in e.sesion(), mensaje="la sesión no se borró")
 
 

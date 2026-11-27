@@ -76,3 +76,10 @@ test('esquema raro es texto, sin botón Abrir posible', () => {
   assert.equal(a('intent://scan/#Intent;scheme=zxing;end').tipo, 'texto');
   assert.equal(a('ms-settings:privacy').tipo, 'texto');
 });
+test('separa el dominio real del resto del nombre', () => {
+  assert.equal(a('https://paypal.com.cuenta-segura.xyz/').registrable, 'cuenta-segura.xyz');
+  assert.equal(a('https://www.universidad.example/').registrable, 'universidad.example');
+  assert.equal(a('https://bit.ly/x').registrable, 'bit.ly');
+  assert.equal(a('http://3232235777/').registrable, '192.168.1.1'); // una IP no se parte
+  assert.equal(a('https://[::1]/').registrable, '[::1]');
+});

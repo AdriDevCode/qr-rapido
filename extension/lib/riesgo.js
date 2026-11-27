@@ -65,19 +65,21 @@ function esDescargaPeligrosa(url) {
 
 const esAcortador = (dominio) => [...ACORTADORES].some((s) => dominio === s || dominio.endsWith('.' + s));
 
+const esIp = (dominio) => /^\d{1,3}(\.\d{1,3}){3}$/.test(dominio) || dominio.startsWith('[');
+
 function buscarSenales(url, dominio) {
   const ids = [];
   const etiquetas = dominio.split('.');
-  const esIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(dominio) || dominio.startsWith('[');
+  const ip = esIp(dominio);
 
-  if (esIp) ids.push('ip');
+  if (ip) ids.push('ip');
   if (etiquetas.some((e) => e.startsWith('xn--'))) ids.push('punycode');
   if (esAcortador(dominio)) ids.push('acortador');
   if (url.protocol === 'http:') ids.push('sin-cifrar');
   if (url.username || url.password) ids.push('credenciales');
   if (esDescargaPeligrosa(url)) ids.push('descarga');
-  if (!esIp && etiquetas.length > 4) ids.push('subdominios');
-  if (!esIp) {
+  if (!ip && etiquetas.length > 4) ids.push('subdominios');
+  if (!ip) {
     const subdominio = etiquetas.slice(0, etiquetas.length - dominioRegistrable(etiquetas).length);
     if (subdominio.some((e) => MARCAS.some((m) => e.includes(m)))) ids.push('marca');
   }
@@ -92,5 +94,7 @@ export function analizarContenido(texto) {
   const dominio = url.hostname.replace(/\.$/, '');
   const senales = buscarSenales(url, dominio);
   const nivel = senales.some((s) => s.nivel === 'alto') ? 'alto' : senales.length ? 'precaucion' : 'ninguno';
-  return { tipo: 'enlace', url: url.href, dominio, nivel, senales };
+  // El dominio real (registrable) es el que se resalta en el panel: en «paypal.com.cuenta-segura.xyz» es lo último.
+  const registrable = esIp(dominio) ? dominio : dominioRegistrable(dominio.split('.')).join('.');
+  return { tipo: 'enlace', url: url.href, dominio, registrable, nivel, senales };
 }

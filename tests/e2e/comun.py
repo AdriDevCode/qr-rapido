@@ -78,6 +78,7 @@ class Entorno:
             viewport={"width": 1280, "height": 720},
             args=[f"--disable-extensions-except={copia}", f"--load-extension={copia}"],
         )
+        self.contexto.grant_permissions(["clipboard-read", "clipboard-write"])
         self.externas = []
         self.contexto.on("request", self._anotar)
         trabajadores = self.contexto.service_workers
@@ -93,6 +94,7 @@ class Entorno:
         self._pw.stop()
         for s in self._servidores:
             s.shutdown()
+            s.server_close()  # libera el puerto: el siguiente grupo vuelve a usarlo
         self._tmp.cleanup()
 
     # --- ayudas para las pruebas ---
@@ -142,8 +144,30 @@ class Entorno:
         self.sw.evaluate("chrome.storage.session.clear()")
 
 
+def recortar(page, x, y, ancho, alto):
+    """Arrastra el ratón de (x, y) a (x+ancho, y+alto), en píxeles CSS de la ventana."""
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + ancho, y + alto, steps=6)
+    page.mouse.up()
+
+
 def correr(pruebas, **opciones_entorno):
-    """Corre las pruebas de un archivo, en orden, con un solo navegador. Sale con 1 si alguna falla."""
+    """Corre las pruebas de un archivo con un solo navegador. Sale con 1 si alguna falla."""
+    correr_grupos([(opciones_entorno, pruebas)])
+
+
+def correr_grupos(grupos):
+    """Cada grupo es (opciones del Entorno, pruebas): por ejemplo, uno con la pantalla al 150 %."""
+    fallos = total = 0
+    for opciones, pruebas in grupos:
+        fallos += _correr_grupo(pruebas, opciones)
+        total += len(pruebas) + 1
+    print(f"\n{total - fallos} de {total} bien")
+    sys.exit(1 if fallos else 0)
+
+
+def _correr_grupo(pruebas, opciones_entorno):
     fallos = 0
     with Entorno(**opciones_entorno) as entorno:
         for prueba in pruebas:
@@ -161,5 +185,4 @@ def correr(pruebas, **opciones_entorno):
             print(f"FALLA  sin_red: {entorno.externas}")
         else:
             print("OK     sin_red")
-    print(f"\n{len(pruebas) + 1 - fallos} de {len(pruebas) + 1} bien")
-    sys.exit(1 if fallos else 0)
+    return fallos

@@ -4,12 +4,15 @@
   <meta charset="utf-8">
   <title>QR Rápido</title>
   <link rel="stylesheet" href="overlay.css">
+  <link rel="stylesheet" href="ui/panel.css">
   <script src="vendor/jsQR.js"></script>
   <script type="module" src="overlay.js"></script>
 </head>
 <body>
   <img id="captura" alt="">
   <div id="velo"></div>
+  <div id="capa" hidden></div>
+  <p id="ayuda" hidden>Arrastra un recuadro sobre el código QR · <kbd>Ctrl</kbd>+<kbd>V</kbd> para pegar una imagen · <kbd>Esc</kbd> para salir</p>
   <div id="raiz"></div>
 </body>
 </html>

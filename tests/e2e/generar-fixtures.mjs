@@ -11,7 +11,7 @@ const fixtures = [
   ['qr-normal.png', URL_PRUEBA, { width: 300 }],
   ['qr-pequeno.png', URL_PRUEBA, { width: 90 }],
   ['qr-invertido.png', URL_PRUEBA, { width: 300, color: { dark: '#ffffffff', light: '#000000ff' } }],
-  ['qr-largo.png', 'BEGIN:VCARD\nNOTE:' + 'x'.repeat(1500) + '\nEND:VCARD', { width: 600 }],
+  ['qr-largo.png', 'BEGIN:VCARD\nNOTE:' + 'x'.repeat(1000) + '\nEND:VCARD', { width: 640 }],
   ['qr-peligroso.png', 'javascript:alert(1)', { width: 300 }],
   ['qr-riesgo.png', 'https://paypal.com.cuenta-segura.xyz/', { width: 300 }],
 ];

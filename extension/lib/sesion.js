@@ -21,8 +21,8 @@ export async function guardarCapturaConRespaldo({ capturar, guardar }) {
 }
 
 // Chrome permite unas 2 capturas por segundo; abrir, cerrar y volver a abrir rápido supera el límite.
-// Se espera una vez y se reintenta (lo mismo que hace la extensión anterior).
-const ESPERA_LIMITE = 650;
+// Se espera una vez y se reintenta.
+const ESPERA_LIMITE = 1000; // medido en Chromium: tras 2 capturas, rechaza todo hasta 1 s después de la primera
 
 export function capturarConReintento(capturar, esperar) {
   return async (formato) => {
