@@ -1,7 +1,7 @@
 """Tarea 4: el overlay aparece, confirma, se cierra, y sobrevive a una página hostil."""
 import time
 
-from comun import correr, esperar
+from comun import correr, esperar, pulsar_esc
 
 
 def overlay_aparece(e):
@@ -27,8 +27,9 @@ def segundo_pulso_cierra(e):
 def esc_cierra(e):
     page = e.abrir("qr.html")
     e.escanear(page)
-    e.overlay(page).wait_for_selector("#captura", state="visible")
-    page.keyboard.press("Escape")
+    marco = e.overlay(page)
+    marco.wait_for_selector("#captura", state="visible")
+    pulsar_esc(marco)
     esperar(lambda: e.overlays(page) == 0, mensaje="Esc no cerró el overlay")
 
 
@@ -68,6 +69,22 @@ def pagina_no_roba_captura(e):
     assert e.overlays(page) == 1, "la copia de la página cerró el overlay de verdad"
 
 
+def no_captura_otra_pestana(e):
+    # Si la pestaña activa ya no es la del escaneo (el autor cambió de pestaña), no se captura nada.
+    a = e.abrir("qr.html")
+    b = e.abrir("oculta-iframes.html")
+    b.bring_to_front()
+    e.sw.evaluate(
+        """async (url) => { const tab = (await chrome.tabs.query({})).find((t) => t.url === url);
+                            await self.qrRapido.iniciarEscaneo(tab); }""",
+        a.url,
+    )
+    time.sleep(0.6)
+    assert e.overlays(a) == 0, "puso un overlay en una pestaña que no estaba a la vista"
+    assert not [p for p in e.contexto.pages if "scanner.html" in p.url], "abrió el respaldo"
+    assert not [k for k, v in e.sesion().items() if k.startswith("qr:") and v.get("tieneCaptura")], "guardó una captura"
+
+
 if __name__ == "__main__":
     correr([overlay_aparece, segundo_pulso_cierra, esc_cierra, css_hostil, captura_no_queda_en_memoria,
-            pagina_no_roba_captura])
+            pagina_no_roba_captura, no_captura_otra_pestana])

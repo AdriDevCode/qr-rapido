@@ -170,6 +170,12 @@ class Entorno:
         self.sw.evaluate("chrome.storage.session.clear()")
 
 
+def pulsar_esc(marco):
+    """Esc dentro del overlay. Con page.keyboard, Playwright espera la confirmación de la tecla de un marco que
+    el propio Esc borra, y a veces se cuelga o tumba el navegador de pruebas; el autor no tiene ese problema."""
+    marco.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))")
+
+
 def recortar(page, x, y, ancho, alto):
     """Arrastra el ratón de (x, y) a (x+ancho, y+alto), en píxeles CSS de la ventana."""
     page.mouse.move(x, y)

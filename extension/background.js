@@ -13,10 +13,15 @@ import {
 const confirmaciones = new Map(); // tabId → resolver de la espera
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function capturarPestana(windowId, formato) {
+const esLaActiva = async (tab) => (await chrome.tabs.query({ active: true, windowId: tab.windowId }))[0]?.id === tab.id;
+
+// captureVisibleTab captura lo que esté a la vista en la ventana: antes de cada intento se comprueba que siga
+// siendo la pestaña donde se pidió el escaneo (entre reintentos el autor puede cambiar de pestaña).
+async function capturarPestana(tab, formato) {
+  if (!(await esLaActiva(tab))) throw new Error('La pestaña del escaneo ya no está a la vista.');
   const opciones = formato === 'jpeg' ? { format: 'jpeg', quality: 92 } : { format: 'png' };
   try {
-    return await chrome.tabs.captureVisibleTab(windowId, opciones);
+    return await chrome.tabs.captureVisibleTab(tab.windowId, opciones);
   } catch (error) {
     // Se anota el motivo (en memoria de sesión) para poder diagnosticar por qué se abrió el respaldo.
     await chrome.storage.session.set({ ultimoErrorCaptura: String(error?.message ?? error).slice(0, 200) });
@@ -72,10 +77,14 @@ async function iniciarEscaneo(tab, { rectInicial = null, aviso = null } = {}) {
   }
 
   const { formato } = await guardarCapturaConRespaldo({
-    capturar: capturarConReintento((f) => capturarPestana(tab.windowId, f), dormir),
+    capturar: capturarConReintento((f) => capturarPestana(tab, f), dormir),
     guardar: (captura) => chrome.storage.session.set({ [clave]: { captura, rectInicial, aviso, t0, confirmado: false } }),
   });
-  if (!formato) return abrirRespaldo(tab, 'sin-captura');
+  if (!formato) {
+    // Si el autor se fue a otra pestaña, no se hace nada: ni captura ni respaldo.
+    if (!(await esLaActiva(tab))) return chrome.storage.session.remove(clave);
+    return abrirRespaldo(tab, 'sin-captura');
+  }
 
   const confirmado = esperarConfirmacion(tab.id);
   try {

@@ -1,7 +1,7 @@
 """Tarea 5: recortar, leer y mostrar el resultado en el overlay."""
 import time
 
-from comun import correr_grupos, esperar, recortar
+from comun import correr_grupos, esperar, pulsar_esc, recortar
 
 URL_WEB = "https://www.universidad.example/"
 LARGO = "BEGIN:VCARD\nNOTE:" + "x" * 1000 + "\nEND:VCARD"
@@ -35,7 +35,7 @@ def lee_pequeno_e_invertido(e):
     page = e.abrir("qr-varios.html")
     marco = leer(e, page, 390, 30, 110, 110)
     assert texto(marco, ".dominio") == "www.universidad.example", "pequeño: " + texto(marco, ".dominio")
-    page.keyboard.press("Escape")
+    pulsar_esc(marco)
     esperar(lambda: e.overlays(page) == 0)
     marco = leer(e, page, 550, 30, 320, 320)
     assert texto(marco, ".dominio") == "www.universidad.example", "invertido: " + texto(marco, ".dominio")
