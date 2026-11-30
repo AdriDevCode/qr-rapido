@@ -89,14 +89,14 @@ async function escanear(tab, { rectInicial = null, aviso = null }) {
     return abrirRespaldo(tab, 'archivos');
   }
 
-  const { formato } = await guardarCapturaConRespaldo({
+  const { formato, motivo } = await guardarCapturaConRespaldo({
     capturar: capturarConReintento((f) => capturarPestana(tab, f), dormir),
     guardar: (captura) => chrome.storage.session.set({ [clave]: { captura, rectInicial, aviso, t0, confirmado: false } }),
   });
   if (!formato) {
     // Si el autor se fue a otra pestaña, no se hace nada: ni captura ni respaldo.
     if (!(await esLaActiva(tab))) return chrome.storage.session.remove(clave);
-    return abrirRespaldo(tab, 'sin-captura');
+    return abrirRespaldo(tab, motivo); // 'sin-captura' o 'grande'
   }
 
   const confirmado = esperarConfirmacion(tab.id);

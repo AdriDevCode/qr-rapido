@@ -82,3 +82,20 @@ test('si el límite sigue, reintenta hasta 3 veces y luego se rinde', async () =
   await assert.rejects(siempre('png'), /MAX_CAPTURE/);
   assert.equal(veces, 4); // el intento y 3 reintentos
 });
+
+test('si ni el JPEG cabe, se guarda null y se dice por qué', async () => {
+  const guardados = [];
+  const r = await guardarCapturaConRespaldo({
+    capturar: async (f) => 'data:' + f,
+    guardar: async (d) => {
+      if (d !== null) throw new Error('Resource::kQuotaBytes quota exceeded');
+      guardados.push(d);
+    },
+  });
+  assert.deepEqual(guardados, [null]);
+  assert.deepEqual(r, { formato: null, motivo: 'grande' });
+});
+test('si la captura falla, el motivo es sin-captura', async () => {
+  const r = await guardarCapturaConRespaldo({ capturar: async () => { throw new Error('x'); }, guardar: async () => {} });
+  assert.deepEqual(r, { formato: null, motivo: 'sin-captura' });
+});

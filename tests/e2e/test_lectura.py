@@ -164,9 +164,21 @@ def escala_150(e):
     assert texto(marco, ".dominio") == "www.universidad.example", texto(marco, ".dominio")
 
 
+def imagen_que_no_abre(e):
+    # Soltar un archivo que dice ser PNG pero no lo es: aviso claro, no silencio.
+    from test_respaldo import soltar_imagen_rota
+    page = e.abrir("qr.html")
+    e.escanear(page)
+    marco = e.overlay(page)
+    marco.wait_for_selector("#captura.lista")
+    soltar_imagen_rota(marco)
+    marco.wait_for_selector("#panel", timeout=5000)
+    assert "No pude abrir esa imagen" in marco.locator("#panel").inner_text()
+
+
 if __name__ == "__main__":
     correr_grupos([
         ({}, [lee_qr_normal, lee_pequeno_e_invertido, zoom_125, captura_congelada, clic_sin_arrastre, nada_que_leer,
-              texto_largo, peligroso_sin_abrir, riesgo_alto_confirma, pegar_imagen, recorte_lento]),
+              texto_largo, peligroso_sin_abrir, riesgo_alto_confirma, pegar_imagen, imagen_que_no_abre, recorte_lento]),
         ({"escala": 1.5}, [escala_150]),
     ])

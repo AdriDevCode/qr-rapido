@@ -2,22 +2,32 @@
 
 export const claveSesion = (tabId) => `qr:${tabId}`;
 
+const esCuota = (error) => /quota/i.test(String(error?.message ?? error));
+
+// Devuelve el formato guardado, o null con el motivo: 'sin-captura' (Chrome no dejó capturar) o 'grande' (la
+// captura no cupo en la memoria de sesión ni en JPEG). Con null se abre la pestaña de respaldo, que lo explica.
 export async function guardarCapturaConRespaldo({ capturar, guardar }) {
   let captura;
   try {
     captura = await capturar('png');
   } catch {
     await guardar(null);
-    return { formato: null };
+    return { formato: null, motivo: 'sin-captura' };
   }
   try {
     await guardar(captura);
     return { formato: 'png' };
   } catch (error) {
-    if (!/quota/i.test(String(error?.message ?? error))) throw error;
+    if (!esCuota(error)) throw error;
   }
-  await guardar(await capturar('jpeg'));
-  return { formato: 'jpeg' };
+  try {
+    await guardar(await capturar('jpeg'));
+    return { formato: 'jpeg' };
+  } catch (error) {
+    if (!esCuota(error)) throw error;
+  }
+  await guardar(null);
+  return { formato: null, motivo: 'grande' };
 }
 
 // Chrome permite unas 2 capturas por segundo; abrir, cerrar y volver a abrir rápido supera el límite.

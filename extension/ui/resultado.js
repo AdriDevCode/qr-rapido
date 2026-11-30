@@ -115,6 +115,10 @@ export function mostrarResultado(contenedor, analisis, acciones) {
   contenedor.querySelector('.botones button')?.focus();
 }
 
+export const AVISO_IMAGEN_ROTA =
+  'No pude abrir esa imagen: puede ser de un formato que Chrome no lee (como HEIC o SVG) o estar dañada. ' +
+  'Prueba con una captura de pantalla (Win+Shift+S) y pégala con Ctrl+V.';
+
 export function mostrarAviso(contenedor, texto, acciones) {
   const panel = armarPanel(contenedor, 'Aviso', acciones);
   panel.append(el('p', 'mensaje', texto), filaBotones(boton('Recortar', 'otra-vez', acciones.otraVez, 'principal')));

@@ -77,5 +77,34 @@ def ventana_modal(e):
     assert e.overlays(page) == 0
 
 
+def captura_demasiado_grande(e):
+    # Si la captura no cabe ni en JPEG, la pestaña de respaldo lo explica y deja pegar una imagen.
+    id_extension = e.sw.url.split("/")[2]
+    pestana = e.contexto.new_page()
+    pestana.goto(f"chrome-extension://{id_extension}/scanner.html?tab=0&motivo=grande")
+    pestana.wait_for_selector("#pegar", state="visible")
+    assert "demasiado grande" in pestana.locator("#explicacion").inner_text()
+
+
+def soltar_imagen_rota(destino):
+    """Suelta en `destino` (página o marco) un archivo .png que no es una imagen."""
+    destino.evaluate(
+        """() => { const dt = new DataTransfer();
+                   dt.items.add(new File([new Uint8Array([137, 80, 78, 71, 1, 2, 3])], 'rota.png', { type: 'image/png' }));
+                   document.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true })); }"""
+    )
+
+
+def imagen_que_no_abre_en_respaldo(e):
+    id_extension = e.sw.url.split("/")[2]
+    pestana = e.contexto.new_page()
+    pestana.goto(f"chrome-extension://{id_extension}/scanner.html?tab=0&motivo=sin-captura")
+    pestana.wait_for_selector("#pegar")
+    soltar_imagen_rota(pestana)
+    pestana.wait_for_selector("#panel", timeout=5000)
+    assert "No pude abrir esa imagen" in pestana.locator("#panel").inner_text()
+
+
 if __name__ == "__main__":
-    correr([pagina_interna, no_confirma, archivo_sin_permiso, overlay_tardio_se_quita, ventana_modal])
+    correr([pagina_interna, no_confirma, archivo_sin_permiso, overlay_tardio_se_quita, ventana_modal,
+            captura_demasiado_grande, imagen_que_no_abre_en_respaldo])

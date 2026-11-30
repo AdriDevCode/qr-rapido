@@ -8,13 +8,15 @@ import { claveSesion } from './lib/sesion.js';
 import { imagenDesdeArchivo, recortarImagen } from './ui/imagen.js';
 import { copiarTexto } from './ui/portapapeles.js';
 import { crearSelector } from './ui/recorte.js';
-import { mostrarAviso, mostrarResultado, quitarPanel } from './ui/resultado.js';
+import { AVISO_IMAGEN_ROTA, mostrarAviso, mostrarResultado, quitarPanel } from './ui/resultado.js';
 
 const EXPLICACIONES = {
   'no-inyectable':
     'En esta página no se puede dibujar encima (por ejemplo, un PDF, un video a pantalla completa o una ventana emergente), así que la captura se abrió aquí. Arrastra un recuadro sobre el código QR.',
   'sin-captura':
     'Chrome no deja capturar esta página: sus páginas internas y la tienda están protegidas. Haz una captura con Win+Shift+S y pégala aquí con Ctrl+V, o arrastra aquí una imagen.',
+  grande:
+    'La pantalla es demasiado grande para guardarla en la memoria de la extensión, ni siquiera comprimida. Haz una captura con Win+Shift+S y pégala aquí con Ctrl+V, o reduce un poco la ventana y vuelve a intentarlo.',
   archivos:
     'Para leer códigos QR de archivos abiertos desde tu disco (como un PDF), activa «Permitir el acceso a URLs de archivo» en los ajustes de QR Rápido. Solo hace falta una vez. Mientras tanto, puedes pegar aquí una captura con Ctrl+V.',
 };
@@ -65,7 +67,13 @@ function empezarRecorte() {
 }
 
 async function leerArchivo(archivo) {
-  mostrarLectura(await imagenDesdeArchivo(archivo));
+  let pixeles;
+  try {
+    pixeles = await imagenDesdeArchivo(archivo);
+  } catch {
+    return mostrarAviso(raiz, AVISO_IMAGEN_ROTA, acciones); // HEIC, SVG o un archivo dañado
+  }
+  mostrarLectura(pixeles);
 }
 
 async function mostrarCaptura(captura) {

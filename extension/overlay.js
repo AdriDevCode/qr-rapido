@@ -7,7 +7,7 @@ import { analizarContenido } from './lib/riesgo.js';
 import { imagenDesdeArchivo, recortarImagen } from './ui/imagen.js';
 import { copiarTexto } from './ui/portapapeles.js';
 import { crearSelector } from './ui/recorte.js';
-import { mostrarAviso, mostrarResultado, quitarPanel } from './ui/resultado.js';
+import { AVISO_IMAGEN_ROTA, mostrarAviso, mostrarResultado, quitarPanel } from './ui/resultado.js';
 
 const capa = document.getElementById('capa');
 const ayuda = document.getElementById('ayuda');
@@ -64,7 +64,13 @@ async function leerRecorte(rectCss) {
 
 async function leerArchivo(archivo) {
   const inicio = performance.now();
-  mostrarLectura(await imagenDesdeArchivo(archivo), inicio);
+  let pixeles;
+  try {
+    pixeles = await imagenDesdeArchivo(archivo);
+  } catch {
+    return avisar(AVISO_IMAGEN_ROTA); // HEIC, SVG o un archivo dañado: Chrome no lo puede abrir
+  }
+  mostrarLectura(pixeles, inicio);
 }
 
 function avisar(texto) {
