@@ -6,7 +6,8 @@ paso a paso y con las pruebas de cada tarea, está en [registro-de-trabajo.md](r
 ## Lo que eligió el autor
 
 - **Solo códigos QR**, con jsQR, lo más ligero (nada de códigos de barras ni WASM).
-- Activar con el botón o `Alt+Shift+Q`, con clic derecho sobre una imagen y pegando o arrastrando una imagen.
+- Activar con el botón o `Alt+Q` (era `Alt+Shift+Q` porque la extensión anterior usaba `Alt+Q`; cambiado el 2026-11-30 a pedido del
+  autor, ya sin la extensión anterior), con clic derecho sobre una imagen y pegando o arrastrando una imagen.
 - Resultado con el dominio real, Copiar, Abrir y aviso de enlace sospechoso.
 - Overlay sobre la página, con una pestaña propia de respaldo cuando no se puede dibujar encima.
 - PDF del disco: activa «Permitir el acceso a URLs de archivo».
@@ -121,6 +122,8 @@ El autor pidió publicarlo como **proyecto personal**, público y con licencia M
 - La lista de marcas del aviso de enlaces ya no incluye una institución que no era una marca pública.
 - Los commits llevan el correo anónimo de GitHub del autor, no su correo personal.
 - `LICENSE` (MIT) y la licencia de jsQR (Apache-2.0) en `extension/vendor/jsQR.LICENSE`.
+- Portada del README (`docs/portada.jpg`, 1280×640): ilustración con IA (Gemini, elegida por el autor entre dos) con el
+  nombre y la frase puestos encima en HTML, porque la IA no escribe bien el texto. Debajo, tres capturas de la app.
 
 Dos arreglos que salieron al repetir las pruebas antes de publicar:
 

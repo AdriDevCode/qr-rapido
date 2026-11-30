@@ -1,5 +1,7 @@
 # QR Rápido
 
+![QR Rápido: lee los códigos QR de tu pantalla al instante, sin internet](docs/portada.jpg)
+
 Extensión de Chrome que lee códigos QR de la pantalla al instante, sin internet. Hecha para reemplazar a la extensión anterior, que
 lee bien pero tarda: cada escaneo abría una pestaña nueva y cargaba 1,7 MB. QR Rápido dibuja el recorte encima de la
 página y pesa 322 KB. Medido: 44 ms hasta ver el recorte y 14 ms hasta el resultado (`docs/banco-resultados.md`).
@@ -16,10 +18,19 @@ página y pesa 322 KB. Medido: 44 ms hasta ver el recorte y 14 ms hasta el resul
 
 No se actualiza sola: si cambia el código, vuelve a `chrome://extensions` y pulsa el botón de recargar de la tarjeta.
 
+## Cómo se ve
+
+| Recortar | Resultado | Enlace sospechoso |
+|---|---|---|
+| ![La pantalla congelada con el recuadro sobre el QR](docs/capturas/claro-2-recortando.png) | ![El panel con el sitio, Copiar y Abrir](docs/capturas/claro-3-enlace.png) | ![Aviso de riesgo alto con el sitio real en negrita](docs/capturas/claro-5-alto.png) |
+
+Arrastras un recuadro sobre el código y, al soltar, aparece lo que trae. Si es un enlace, el sitio real va en negrita:
+en `paypal.com.cuenta-segura.xyz` el sitio es `cuenta-segura.xyz`, no PayPal.
+
 ## Usar
 
-- **Botón o `Alt+Shift+Q`:** la pantalla se congela y se oscurece. Arrastra un recuadro sobre el QR.
-  El atajo se cambia en `chrome://extensions/shortcuts` (la extensión anterior usa `Alt+Q`; si la quitas, puedes usar ese).
+- **Botón o `Alt+Q`:** la pantalla se congela y se oscurece. Arrastra un recuadro sobre el QR.
+  El atajo se cambia en `chrome://extensions/shortcuts` (en Brave, `brave://extensions/shortcuts`).
 - **Clic derecho sobre una imagen → Leer QR de esta imagen:** lo lee sin recortar.
 - **`Ctrl+V` con el recorte abierto:** lee una imagen copiada, por ejemplo una captura hecha con `Win+Shift+S`.
   También puedes arrastrar un archivo de imagen.

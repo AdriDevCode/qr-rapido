@@ -219,6 +219,7 @@ porqué de cada punto están en [docs/decisiones.md](../../decisiones.md).
   subdominios se cuentan delante del dominio real (3 o más avisan). El panel muestra el dominio real en negrita.
 - **Clic derecho:** si la imagen no se encuentra, el overlay pide recortarla a mano, igual que dentro de un iframe.
   Si la misma imagen está varias veces, se elige la que está a la vista (2026-11-30).
+- **Atajo:** `Alt+Q` desde el 2026-11-30 (la extensión anterior, que lo usaba, ya no está).
 - **2026-11-30:** el iframe empieza con `all: initial`; nueva señal «marca-en-nombre» (`paypal-verificacion.xyz`); la
   captura demasiado grande abre el respaldo con el motivo `grande`; una imagen que Chrome no abre da un aviso; un
   puntero cancelado descarta el recorte.
