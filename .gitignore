@@ -5,3 +5,4 @@ tests/e2e/fixtures/
 .superpowers/
 __pycache__/
 bench/zxing_reader.wasm
+*.tmp.py
