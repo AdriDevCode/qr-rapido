@@ -195,3 +195,25 @@ Además: nombre «QR Rápido», carpeta `D:\PROJECT\qr-rapido`, atajo `Alt+Shift
 
 Estructura de archivos, estilos del overlay y del panel, ícono, textos exactos, cómo se mide el tiempo, y cómo se automatizan
 las pruebas en el navegador.
+
+## Cambios después de la aprobación
+
+Lo de arriba es el diseño tal como se aprobó. Esto cambió al construirlo, probarlo y revisarlo; el detalle y el
+porqué de cada punto están en [docs/decisiones.md](../../decisiones.md).
+
+- **Escala del recorte:** una por eje (`captura.ancho / ventana.ancho` y `captura.alto / ventana.alto`), no una sola.
+- **CSP:** `script-src 'self'; object-src 'self'; connect-src 'none'`.
+- **`web_accessible_resources`:** solo `overlay.html`.
+- **La pestaña de respaldo se abre también** con un video a pantalla completa, con una ventana modal abierta
+  (`<dialog>` con `showModal()`) y con el zoom de dos dedos del touchpad (`visualViewport.scale ≠ 1`). En esos casos el
+  overlay quedaría tapado o se vería ampliado dos veces. `inject.js` devuelve `'no-montado'` y el service worker abre el
+  respaldo al instante.
+- **La captura:** se entrega al overlay una sola vez y se borra de `storage.session` en ese momento. Antes de cada
+  captura se comprueba que la pestaña siga activa. Ante el límite de 2 capturas por segundo de Chrome se reintenta hasta
+  3 veces, con 1 s entre intentos.
+- **Recargar y doble clic:** al recargar la página se olvida el estado del overlay (`tabs.onUpdated`), y un segundo
+  pulso mientras el overlay se abre se ignora.
+- **Mensajes:** el service worker solo acepta los del overlay y del respaldo, y valida las mediciones.
+- **Aviso de enlaces:** cada marca tiene sus dominios propios (Outlook / Office 365 no dan aviso falso), y los
+  subdominios se cuentan delante del dominio real (3 o más avisan). El panel muestra el dominio real en negrita.
+- **Clic derecho:** si la imagen no se encuentra, el overlay pide recortarla a mano, igual que dentro de un iframe.

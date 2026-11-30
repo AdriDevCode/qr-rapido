@@ -2,7 +2,7 @@
 
 Extensión de Chrome que lee códigos QR de la pantalla al instante, sin internet. Hecha para reemplazar a la extensión anterior, que
 lee bien pero tarda: cada escaneo abría una pestaña nueva y cargaba 1,7 MB. QR Rápido dibuja el recorte encima de la
-página y pesa 313 KB. Medido: 40 ms hasta ver el recorte y 14 ms hasta el resultado (`docs/banco-resultados.md`).
+página y pesa 313 KB. Medido: 44 ms hasta ver el recorte y 14 ms hasta el resultado (`docs/banco-resultados.md`).
 
 ## Instalar (Chrome y Brave)
 
@@ -29,8 +29,10 @@ huele a engaño: dirección IP, letras de otros alfabetos que imitan a las norma
 una «@» en la dirección, descarga de un programa o el nombre de una marca delante de otro sitio. Con riesgo alto,
 **Abrir** pide un segundo clic. Un código que intenta ejecutar algo (`javascript:`…) nunca se puede abrir.
 
-En el visor de PDF de Chrome, en sus páginas internas y en la tienda no se puede dibujar encima: QR Rápido abre una
-pestaña propia con la captura para recortar, o una zona para pegar una imagen.
+A veces no se puede dibujar encima de la página: un PDF que no lo permite, las páginas internas de Chrome y la tienda,
+un video a pantalla completa, una ventana emergente abierta, o la página ampliada con dos dedos en el touchpad.
+Entonces QR Rápido abre una pestaña propia con la captura para recortar. Si Chrome no deja ni capturar, muestra una
+zona para pegar una imagen.
 
 ### Si un QR no se lee
 
@@ -39,8 +41,8 @@ que usa, necesita unos 6 píxeles por cuadrito en QR muy densos (con mucho texto
 
 ## Privacidad y permisos
 
-- **Nada sale de tu computadora.** No hay conexión a internet de ningún tipo; el navegador además la bloquea
-  (`connect-src 'none'`).
+- **Nada sale de tu computadora.** No hay conexión a internet de ningún tipo. Además, el navegador bloquea las
+  conexiones de las páginas de la extensión (`connect-src 'none'`); las pruebas comprueban que no se pide nada a internet.
 - Permisos: `activeTab` (solo la pestaña donde pulsas, y solo en ese momento), `scripting` (para poner el recorte),
   `contextMenus` (el clic derecho) y `storage` (solo en memoria). No pide ver tus pestañas ni todos los sitios.
 - La captura vive en memoria: pasa al recorte y se borra en el acto. Nunca se guarda en disco ni hay historial.
@@ -51,9 +53,19 @@ Códigos de barras de productos (EAN, Code128…), varios QR a la vez, historial
 
 ## Para desarrollar
 
-- Pruebas: `bun run test` (Node) y `python tests/e2e/test_overlay.py`, `test_lectura.py`, `test_respaldo.py`,
-  `test_menu.py` (Chromium de Playwright, sin ventana). Antes: `node tests/e2e/generar-fixtures.mjs`.
-- Banco contra ZXing: `node bench/preparar.mjs && python bench/correr.py` (necesita la extensión anterior instalada en Chrome).
+- Pruebas unitarias (58): `bun run test`.
+- Pruebas en el navegador (42, Chromium de Playwright sin ventana). Primero se generan los QR, el PDF y el video de
+  prueba, que no van en git:
+  ```
+  node tests/e2e/generar-fixtures.mjs
+  python tests/e2e/generar-medios.py
+  ```
+  y después `python tests/e2e/test_overlay.py`, `test_lectura.py`, `test_respaldo.py`, `test_menu.py` y `test_tarea9.py`
+  (PDF, video, Outlook y zoom del touchpad). Cada prueba tiene un tope de 2 minutos.
+- Banco contra ZXing: `node bench/preparar.mjs && python bench/correr.py`. Necesita la extensión anterior instalada en Chrome, porque
+  copia su lector de ahí; si ya no está, los resultados medidos siguen en `docs/banco-resultados.md`.
 - Capturas para revisar a ojo: `python tests/e2e/capturas.py` y `capturas_respaldo.py` → `docs/capturas/`.
-- Diseño y plan: `docs/superpowers/`.
+- Diseño y plan: `docs/superpowers/` (al final del diseño, lo que cambió después de aprobarlo).
+- **Decisiones, arreglos y pendientes menores:** [`docs/decisiones.md`](docs/decisiones.md), y el registro de trabajo
+  original en [`docs/registro-de-trabajo.md`](docs/registro-de-trabajo.md).
 - jsQR 1.4.0 (Apache-2.0) va copiado en `extension/vendor/` con su huella; `bun run vendorizar` lo vuelve a copiar.
