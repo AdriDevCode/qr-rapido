@@ -176,9 +176,35 @@ def imagen_que_no_abre(e):
     assert "No pude abrir esa imagen" in marco.locator("#panel").inner_text()
 
 
+def puntero_cancelado(e):
+    # Si el sistema cancela el puntero a mitad de arrastre (una notificación, Alt+Tab), el recuadro desaparece
+    # y el siguiente recorte funciona normal.
+    page = e.abrir("qr.html")
+    e.escanear(page)
+    marco = e.overlay(page)
+    marco.wait_for_selector("#captura.lista")
+    page.mouse.move(30, 30)
+    page.mouse.down()
+    page.mouse.move(200, 200, steps=3)
+    marco.evaluate("document.getElementById('capa').dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }))")
+    estado = marco.evaluate("""() => ({ recortando: document.body.classList.contains('recortando'),
+                                        recuadro: !document.querySelector('.seleccion').hidden })""")
+    assert estado == {"recortando": False, "recuadro": False}, estado
+    page.mouse.move(250, 250)
+    time.sleep(0.2)
+    assert marco.evaluate("document.querySelector('.seleccion').hidden"), "el recuadro siguió al ratón tras la cancelación"
+    page.mouse.up()
+    time.sleep(0.2)
+    assert marco.locator("#panel").count() == 0, "una cancelación no debe leer nada"
+    recortar(page, 30, 30, 320, 320)
+    marco.wait_for_selector("#panel")
+    assert texto(marco, ".dominio") == "www.universidad.example"
+
+
 if __name__ == "__main__":
     correr_grupos([
         ({}, [lee_qr_normal, lee_pequeno_e_invertido, zoom_125, captura_congelada, clic_sin_arrastre, nada_que_leer,
-              texto_largo, peligroso_sin_abrir, riesgo_alto_confirma, pegar_imagen, imagen_que_no_abre, recorte_lento]),
+              texto_largo, peligroso_sin_abrir, riesgo_alto_confirma, pegar_imagen, imagen_que_no_abre, puntero_cancelado,
+              recorte_lento]),
         ({"escala": 1.5}, [escala_150]),
     ])

@@ -1,4 +1,5 @@
 // Recuadro que se dibuja arrastrando el ratón. Clic derecho cancela. Un arrastre de menos de 8 px no cuenta.
+// Si el sistema cancela el puntero a mitad de arrastre (Alt+Tab, una notificación), el recuadro se descarta.
 
 const MINIMO_CSS = 8;
 
@@ -35,6 +36,12 @@ export function crearSelector(contenedor, alSoltar, alCancelar) {
     if (Math.abs(rect.ancho) < MINIMO_CSS || Math.abs(rect.alto) < MINIMO_CSS) return;
     alSoltar(rect);
   };
+  const descartar = () => {
+    if (!inicio) return;
+    inicio = null;
+    recuadro.hidden = true;
+    document.body.classList.remove('recortando');
+  };
   const menu = (e) => {
     e.preventDefault();
     alCancelar();
@@ -44,6 +51,8 @@ export function crearSelector(contenedor, alSoltar, alCancelar) {
   contenedor.addEventListener('pointermove', mover);
   contenedor.addEventListener('pointerup', arriba);
   contenedor.addEventListener('contextmenu', menu);
+  contenedor.addEventListener('pointercancel', descartar);
+  contenedor.addEventListener('lostpointercapture', descartar);
   contenedor.hidden = false;
 
   return {
@@ -52,6 +61,8 @@ export function crearSelector(contenedor, alSoltar, alCancelar) {
       contenedor.removeEventListener('pointermove', mover);
       contenedor.removeEventListener('pointerup', arriba);
       contenedor.removeEventListener('contextmenu', menu);
+      contenedor.removeEventListener('pointercancel', descartar);
+      contenedor.removeEventListener('lostpointercapture', descartar);
       document.body.classList.remove('recortando');
       contenedor.hidden = true;
       recuadro.remove();
