@@ -1,7 +1,7 @@
 """Tarea 4: el overlay aparece, confirma, se cierra, y sobrevive a una página hostil."""
 import time
 
-from comun import correr, esperar, pulsar_esc
+from comun import correr, esperar, pulsar_esc, recortar
 
 
 def overlay_aparece(e):
@@ -112,7 +112,26 @@ def doble_pulso_al_abrir(e):
     assert not [p for p in e.contexto.pages if "scanner.html" in p.url], "abrió una pestaña de respaldo"
 
 
+def csp_bloquea_lo_externo(e):
+    # La política del overlay bloquea imágenes, estilos y conexiones de fuera; la extensión no choca con ella.
+    page = e.abrir("qr.html")
+    infracciones = []
+    e.escanear(page)
+    marco = e.overlay(page)
+    marco.wait_for_selector("#captura.lista")
+    marco.evaluate("""() => { window.__csp = []; document.addEventListener('securitypolicyviolation',
+                                (ev) => window.__csp.push(ev.violatedDirective)); }""")
+    marco.evaluate("""() => { const i = new Image(); i.src = 'http://127.0.0.1:8782/fixtures/qr-normal.png';
+                              document.body.append(i);
+                              const l = document.createElement('link'); l.rel = 'stylesheet';
+                              l.href = 'http://127.0.0.1:8782/paginas/nada.css'; document.head.append(l); }""")
+    recortar(page, 30, 30, 320, 320)  # el uso normal no debe dar ninguna infracción propia
+    marco.wait_for_selector("#panel")
+    bloqueado = esperar(lambda: marco.evaluate("window.__csp.length >= 2 && window.__csp"), mensaje="no bloqueó lo externo")
+    assert sorted(set(bloqueado)) == ["img-src", "style-src-elem"], bloqueado
+
+
 if __name__ == "__main__":
     correr([overlay_aparece, segundo_pulso_cierra, esc_cierra, css_hostil, captura_no_queda_en_memoria,
             pagina_no_roba_captura, no_captura_otra_pestana,
-            recarga_y_vuelve_a_abrir, doble_pulso_al_abrir])
+            recarga_y_vuelve_a_abrir, doble_pulso_al_abrir, csp_bloquea_lo_externo])

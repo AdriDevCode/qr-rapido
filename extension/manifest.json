@@ -17,7 +17,7 @@
       "description": "Leer un código QR de la pantalla"
     }
   },
-  "content_security_policy": { "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'none'" },
+  "content_security_policy": { "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" },
   "web_accessible_resources": [
     {
       "resources": ["overlay.html"],

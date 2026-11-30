@@ -13,7 +13,9 @@ test('manifest v3 con los permisos justos', () => {
 });
 test('atajo, CSP y recursos con dirección dinámica', () => {
   assert.equal(m.commands._execute_action.suggested_key.default, 'Alt+Shift+Q');
-  assert.equal(m.content_security_policy.extension_pages, "script-src 'self'; object-src 'self'; connect-src 'none'");
+  assert.equal(m.content_security_policy.extension_pages,
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none'; " +
+    "object-src 'none'; base-uri 'none'; form-action 'none'");
   assert.ok(m.web_accessible_resources.length > 0);
   assert.ok(m.web_accessible_resources.every((w) => w.use_dynamic_url === true));
 });
