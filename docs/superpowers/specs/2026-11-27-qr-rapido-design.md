@@ -202,7 +202,8 @@ Lo de arriba es el diseño tal como se aprobó. Esto cambió al construirlo, pro
 porqué de cada punto están en [docs/decisiones.md](../../decisiones.md).
 
 - **Escala del recorte:** una por eje (`captura.ancho / ventana.ancho` y `captura.alto / ventana.alto`), no una sola.
-- **CSP:** `script-src 'self'; object-src 'self'; connect-src 'none'`.
+- **CSP:** `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'none';
+  object-src 'none'; base-uri 'none'; form-action 'none'` (desde el 2026-11-30).
 - **`web_accessible_resources`:** solo `overlay.html`.
 - **La pestaña de respaldo se abre también** con un video a pantalla completa, con una ventana modal abierta
   (`<dialog>` con `showModal()`) y con el zoom de dos dedos del touchpad (`visualViewport.scale ≠ 1`). En esos casos el
@@ -217,3 +218,7 @@ porqué de cada punto están en [docs/decisiones.md](../../decisiones.md).
 - **Aviso de enlaces:** cada marca tiene sus dominios propios (Outlook / Office 365 no dan aviso falso), y los
   subdominios se cuentan delante del dominio real (3 o más avisan). El panel muestra el dominio real en negrita.
 - **Clic derecho:** si la imagen no se encuentra, el overlay pide recortarla a mano, igual que dentro de un iframe.
+  Si la misma imagen está varias veces, se elige la que está a la vista (2026-11-30).
+- **2026-11-30:** el iframe empieza con `all: initial`; nueva señal «marca-en-nombre» (`paypal-verificacion.xyz`); la
+  captura demasiado grande abre el respaldo con el motivo `grande`; una imagen que Chrome no abre da un aviso; un
+  puntero cancelado descarta el recorte.

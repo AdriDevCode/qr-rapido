@@ -89,19 +89,27 @@ Cada una con lo que cuesta si estuviera mal.
 - **Prueba del autor y de Claude (Tarea 9):** con el zoom de dos dedos del touchpad el overlay se ampliaba otra vez.
   Ahora va a la pestaña de respaldo. (La revisión final lo había dejado como «no juzgado»: resultó real.)
 
-## Pendientes menores (aplazados)
+## Pendientes menores: resueltos el 2026-11-30
 
-1. La CSP no tiene `default-src`: imágenes, estilos, fuentes, marcos y formularios externos no están bloqueados
-   (no se usa ninguno).
-2. Los estilos del iframe no fijan `clip-path`, `mask`, `scale`, `rotate`, `translate`, `zoom`, `min-*` ni `contain`:
-   una página podría tapar parte del overlay. El marco delega `clipboard-read`, que no se usa.
-3. Fallos sin aviso: una captura que no cabe ni en JPEG (el botón no hace nada) y pegar una imagen que Chrome no abre
-   (HEIC, SVG, rota).
-4. Una marca dentro del propio dominio (`paypal-verificacion.xyz`) no avisa; `a.exe%00` y `a.exe;x` no cuentan como
-   descarga.
-5. Clic derecho: si la imagen está repetida u oculta, puede elegir la copia equivocada, y el aviso dice «otro sitio»
-   aunque el iframe sea del mismo.
-6. `ui/recorte.js` no atiende `pointercancel` ni `lostpointercapture`: el recuadro puede quedar a medias.
+Los 6 detalles que la revisión final dejó para después, arreglados a pedido del autor («arregla los 6 detalles
+pendientes»), cada uno con su prueba escrita antes y vista fallar:
+
+| # | Lo que pasaba | Arreglo | Prueba |
+|---|---|---|---|
+| 1 | La CSP no tenía `default-src`: imágenes, estilos, fuentes y formularios externos no estaban bloqueados | `default-src 'none'`, con lo justo para lo propio (imágenes de la extensión y `data:`/`blob:` para la captura) | `csp_bloquea_lo_externo`: bloquea una imagen y una hoja de estilos de fuera, y el uso normal no da ninguna infracción |
+| 2 | Una página podía recortar, enmascarar, girar o encoger el overlay; el marco delegaba `clipboard-read` sin usarlo | El iframe empieza con `all: initial` y fija `clip-path`, `mask`, `scale`, `rotate`, `translate`, `zoom`, `min-*`, `contain` y `outline`; solo `clipboard-write` | `css_que_recorta` (página `tapa-iframes.html`) |
+| 3 | Sin aviso: una captura que no cabía ni en JPEG (el botón no hacía nada) y una imagen pegada que Chrome no abre (HEIC, SVG, dañada) | Pestaña de respaldo con el motivo «grande» y su explicación; aviso «No pude abrir esa imagen» en el overlay y en el respaldo | unitarias de `sesion.js`; `captura_demasiado_grande`, `imagen_que_no_abre`, `imagen_que_no_abre_en_respaldo` |
+| 4 | `paypal-verificacion.xyz` no avisaba; `a.exe%00` y `a.exe;x` no contaban como descarga | Señal nueva «marca-en-nombre» (alto): la marca mezclada con otras palabras en el nombre del sitio. La marca sola con otro país (`amazon.com.mx`) y los dominios de la marca (`googleapis.com`, `facebookmail.com`) no avisan. El nombre del archivo se corta en un nulo, en un «;» y en espacios finales | 3 unitarias de `riesgo.js` |
+| 5 | Clic derecho: con la imagen repetida u oculta podía elegir la copia equivocada; el aviso decía «otro sitio» aunque el iframe fuera del mismo | Se elige la copia que está a la vista, o la primera visible; aviso «dentro de un recuadro incrustado» | `imagen_repetida_elige_la_visible`, `aviso_iframe_neutro` |
+| 6 | Si el sistema cancelaba el puntero a mitad de arrastre, el recuadro quedaba colgado | `pointercancel` y `lostpointercapture` lo descartan | `puntero_cancelado` |
+
+De paso:
+- se encontró y quitó de git `solo.tmp.py`, un script temporal de pruebas que se había colado en la Tarea 9 (ahora
+  `*.tmp.py` está en `.gitignore`);
+- una sustitución dejó un byte nulo real en `riesgo.js`: se cambió por el texto `'\0'`, y una prueba nueva rechaza
+  bytes nulos en los archivos de la extensión.
+
+**Ya no queda ningún pendiente menor.**
 
 ## Casos que la revisión final dejó sin juzgar
 
@@ -113,6 +121,6 @@ Cada una con lo que cuesta si estuviera mal.
 
 ## Cómo quedó probado
 
-58 pruebas unitarias y 42 en el navegador, en verde en `main` el 2026-11-27. El autor probó en su Chrome y su Brave
+64 pruebas unitarias y 50 en el navegador, en verde el 2026-11-30 (58 y 42 el 2026-11-27). El autor probó en su Chrome y su Brave
 el botón, `Alt+Shift+Q`, el clic derecho y `Win+Shift+S` + `Ctrl+V`; el resto está en `tests/e2e/test_tarea9.py`.
 Números: [banco-resultados.md](banco-resultados.md).
