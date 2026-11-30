@@ -44,5 +44,23 @@ def imagen_no_encontrada(e):
     assert "recórtala a mano" in marco.locator("#panel").inner_text()
 
 
+def imagen_repetida_elige_la_visible(e):
+    # La misma imagen tres veces: oculta, fuera de la vista y a la vista. Se lee la que se ve, sin desplazar.
+    page = e.abrir("imagen-repetida.html")
+    e.menu_imagen(page, QR)
+    marco = panel(e, page)
+    assert page.evaluate("scrollY") == 0, "se desplazó a otra copia de la imagen"
+    assert marco.locator("#panel .dominio").inner_text() == "www.universidad.example"
+
+
+def aviso_iframe_neutro(e):
+    page = e.abrir("qr.html")
+    e.menu_imagen(page, QR, frame_id=3)
+    texto = panel(e, page).locator("#panel").inner_text()
+    assert "otro sitio" not in texto, texto
+    assert "recórtala a mano" in texto
+
+
 if __name__ == "__main__":
-    correr([imagen_visible, imagen_fuera_de_vista, imagen_en_iframe, imagen_no_encontrada])
+    correr([imagen_visible, imagen_fuera_de_vista, imagen_en_iframe, imagen_no_encontrada,
+            imagen_repetida_elige_la_visible, aviso_iframe_neutro])

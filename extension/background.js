@@ -150,11 +150,23 @@ chrome.runtime.onMessage.addListener((mensaje, remitente, responder) => {
 // --- Clic derecho sobre una imagen ---
 
 const AVISO_RECORTAR = 'No pude ubicar esta imagen en la página: recórtala a mano.';
-const AVISO_IFRAME = 'Esta imagen está dentro de otro sitio incrustado en la página: recórtala a mano.';
+const AVISO_IFRAME = 'Esta imagen está dentro de un recuadro incrustado en la página y no puedo ubicarla: recórtala a mano.';
 
 // Se ejecuta DENTRO de la página: busca la imagen, la trae a la vista si hace falta y devuelve su recuadro.
+// Si la misma imagen aparece varias veces (versión para celular oculta, repetida más abajo), elige una que se
+// vea: primero la que ya está a la vista, si no, la primera visible.
 async function localizarImagen(srcUrl) {
-  const img = [...document.images].find((i) => i.currentSrc === srcUrl || i.src === srcUrl);
+  const visible = (i) => {
+    const r = i.getBoundingClientRect();
+    const s = getComputedStyle(i);
+    return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && Number(s.opacity) > 0;
+  };
+  const enVista = (i) => {
+    const r = i.getBoundingClientRect();
+    return r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+  };
+  const candidatas = [...document.images].filter((i) => (i.currentSrc === srcUrl || i.src === srcUrl) && visible(i));
+  const img = candidatas.find(enVista) ?? candidatas[0];
   if (!img) return null;
   let r = img.getBoundingClientRect();
   if (r.top < 0 || r.left < 0 || r.bottom > innerHeight || r.right > innerWidth) {
