@@ -17,14 +17,18 @@
 
   const marco = document.createElement('iframe');
   marco.setAttribute('data-qr-rapido', '');
-  marco.setAttribute('allow', 'clipboard-read; clipboard-write');
+  marco.setAttribute('allow', 'clipboard-write'); // pegar va por el evento paste: leer el portapapeles no hace falta
   marco.setAttribute('title', 'QR Rápido');
-  // En línea y con !important: gana a cualquier hoja de estilo de la página.
+  // En línea y con !important: gana a cualquier hoja de estilo de la página. Primero se borra todo (all: initial)
+  // para que la página no pueda recortarlo, enmascararlo, girarlo ni encogerlo; después va lo propio.
+  marco.style.setProperty('all', 'initial', 'important');
   const estilo = {
     position: 'fixed', inset: '0', top: '0', left: '0', width: '100vw', height: '100vh', 'max-width': 'none',
     'max-height': 'none', border: '0', margin: '0', padding: '0', 'z-index': '2147483647', display: 'block',
     visibility: 'visible', opacity: '1', background: 'transparent', 'color-scheme': 'normal', transform: 'none',
-    filter: 'none', 'pointer-events': 'auto',
+    filter: 'none', 'pointer-events': 'auto', 'clip-path': 'none', mask: 'none', scale: 'none', rotate: 'none',
+    translate: 'none', zoom: '1', 'min-width': '0', 'min-height': '0', contain: 'none', outline: 'none',
+    'box-sizing': 'border-box',
   };
   for (const [propiedad, valor] of Object.entries(estilo)) marco.style.setProperty(propiedad, valor, 'important');
   marco.addEventListener('load', () => marco.focus());

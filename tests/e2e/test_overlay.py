@@ -131,7 +131,23 @@ def csp_bloquea_lo_externo(e):
     assert sorted(set(bloqueado)) == ["img-src", "style-src-elem"], bloqueado
 
 
+def css_que_recorta(e):
+    # Una página que recorta, enmascara, gira o encoge los iframes no puede tapar ni deformar el overlay.
+    page = e.abrir("tapa-iframes.html")
+    e.escanear(page)
+    assert e.sesion().get("ultimoRespaldo") is None, "no debería necesitar el respaldo"
+    marco = page.locator("iframe[data-qr-rapido]")
+    assert marco.bounding_box() == {"x": 0, "y": 0, "width": 1280, "height": 720}, marco.bounding_box()
+    estilo = page.evaluate(
+        """() => { const s = getComputedStyle(document.querySelector('iframe[data-qr-rapido]'));
+                   return [s.clipPath, s.maskImage, s.scale, s.rotate, s.translate, s.zoom, s.contain, s.filter]; }"""
+    )
+    assert estilo == ["none", "none", "none", "none", "none", "1", "none", "none"], estilo
+    assert page.evaluate("document.querySelector('iframe[data-qr-rapido]').allow") == "clipboard-write"
+
+
 if __name__ == "__main__":
     correr([overlay_aparece, segundo_pulso_cierra, esc_cierra, css_hostil, captura_no_queda_en_memoria,
             pagina_no_roba_captura, no_captura_otra_pestana,
-            recarga_y_vuelve_a_abrir, doble_pulso_al_abrir, csp_bloquea_lo_externo])
+            recarga_y_vuelve_a_abrir, doble_pulso_al_abrir, csp_bloquea_lo_externo,
+            css_que_recorta])

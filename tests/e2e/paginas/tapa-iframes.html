@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Página que recorta y deforma iframes</title>
+<style>
+  iframe {
+    clip-path: inset(40%) !important; mask-image: linear-gradient(transparent, transparent) !important;
+    scale: 0.5 !important; rotate: 20deg !important; translate: 300px 200px !important; zoom: 0.5 !important;
+    min-width: 0 !important; contain: strict !important; filter: blur(4px) !important; outline: 40px solid red !important;
+  }
+  #qr { position: absolute; left: 40px; top: 40px; width: 300px; height: 300px; }
+</style>
+<img id="qr" src="../fixtures/qr-normal.png" alt="">
