@@ -14,7 +14,7 @@ const ACORTADORES = new Set([
 // (outlook-verify.sharepoint.com no es de Microsoft).
 const MICROSOFT = ['microsoft.com', 'office.com', 'office365.com', 'live.com', 'outlook.com', 'microsoftonline.com',
   'onedrive.com', 'msn.com'];
-const META = ['facebook.com', 'fb.com', 'instagram.com', 'whatsapp.com', 'whatsapp.net', 'meta.com'];
+const META = ['facebook.com', 'fb.com', 'facebookmail.com', 'instagram.com', 'whatsapp.com', 'whatsapp.net', 'meta.com'];
 const MARCAS = {
   paypal: ['paypal.com', 'paypal.me'],
   google: ['google.com', 'google.com.ec', 'gmail.com', 'youtube.com'],
@@ -28,6 +28,13 @@ const MARCAS = {
   bancoguayaquil: ['bancoguayaquil.com'],
   bancopacifico: ['bancodelpacifico.com'],
   universidad: ['universidad.example'],
+};
+// Dominios de la propia marca donde cualquiera crea su subdominio. Valen para el nombre del sitio
+// (googleapis.com es de Google), nunca para lo que va delante (x-outlook.sharepoint.com no es de Microsoft).
+const COMPARTIDOS = {
+  google: ['googleapis.com', 'googleusercontent.com', 'googlevideo.com'],
+  amazon: ['amazonaws.com'],
+  microsoft: ['sharepoint.com'], outlook: ['sharepoint.com'], office: ['sharepoint.com'],
 };
 const SUBDOMINIOS_MAXIMOS = 2; // tres o más partes delante del dominio real ya es sospechoso
 // Marcas cortas que forman palabras comunes («backoffice», «pineapple»): solo cuentan como palabra suelta.
@@ -49,11 +56,13 @@ const TEXTOS = {
   descarga: 'Descarga directamente un programa o una app: no lo instales si no lo esperabas.',
   subdominios: 'El nombre del sitio tiene muchas partes, un truco para esconder el sitio real.',
   marca: 'Usa el nombre de una marca o institución conocida delante de otro sitio que no es el suyo.',
+  'marca-en-nombre':
+    'El nombre del sitio mezcla una marca o institución conocida con otras palabras, pero no es su sitio oficial.',
 };
 
 const NIVEL_SENAL = {
   ip: 'alto', punycode: 'alto', acortador: 'precaucion', 'sin-cifrar': 'precaucion', credenciales: 'alto',
-  descarga: 'alto', subdominios: 'precaucion', marca: 'alto',
+  descarga: 'alto', subdominios: 'precaucion', marca: 'alto', 'marca-en-nombre': 'alto',
 };
 
 function leerUrl(texto) {
@@ -77,10 +86,17 @@ function decodificar(texto) {
   }
 }
 
-// La ruta se decodifica (un «.ex%65» es un «.exe» para el servidor) y se mira también cada valor de la consulta.
+// Lo que el servidor toma como nombre del archivo: se decodifica (un «.ex%65» es un «.exe»), se corta en un nulo
+// («a.exe%00.pdf» se guarda como a.exe) y en un «;» de parámetros, y se quitan espacios y barras del final.
+function nombreDeArchivo(texto) {
+  const limpio = decodificar(texto).split('\0')[0].replace(/[\s/]+$/, '');
+  return limpio.split('/').pop().split(';')[0].trim();
+}
+
+// Se mira el final de la ruta y también cada valor de la consulta («?archivo=app.apk»).
 function esDescargaPeligrosa(url) {
-  const ruta = decodificar(url.pathname).replace(/\/+$/, '');
-  return DESCARGA_PELIGROSA.test(ruta) || [...url.searchParams.values()].some((v) => DESCARGA_PELIGROSA.test(v.trim()));
+  const candidatos = [url.pathname, ...url.searchParams.values()];
+  return candidatos.some((t) => DESCARGA_PELIGROSA.test(nombreDeArchivo(t)));
 }
 
 const esAcortador = (dominio) => [...ACORTADORES].some((s) => dominio === s || dominio.endsWith('.' + s));
@@ -92,6 +108,21 @@ function usaMarcaAjena(subdominio, registrable) {
     ([marca, propios]) =>
       !propios.includes(registrable) &&
       (SOLO_PALABRA.has(marca) ? palabras.includes(marca) : subdominio.some((e) => e.includes(marca))),
+  );
+}
+
+// «paypal-verificacion.xyz» o «universidad-matricula.com»: la marca mezclada en el nombre de un sitio que no es suyo.
+// El nombre solo de la marca con otro país (amazon.com.mx, paypal.de) no avisa.
+function marcaEnElNombre(registrable) {
+  const nombre = registrable[0];
+  if (Object.hasOwn(MARCAS, nombre)) return false;
+  const dominio = registrable.join('.');
+  const palabras = nombre.split(/[-_\d]+/);
+  return Object.entries(MARCAS).some(
+    ([marca, propios]) =>
+      !propios.includes(dominio) &&
+      !(COMPARTIDOS[marca] ?? []).includes(dominio) &&
+      (SOLO_PALABRA.has(marca) ? palabras.includes(marca) : nombre.includes(marca)),
   );
 }
 
@@ -113,6 +144,7 @@ function buscarSenales(url, dominio) {
     const subdominio = etiquetas.slice(0, etiquetas.length - registrable.length);
     if (subdominio.length > SUBDOMINIOS_MAXIMOS) ids.push('subdominios');
     if (usaMarcaAjena(subdominio, registrable.join('.'))) ids.push('marca');
+    if (marcaEnElNombre(registrable)) ids.push('marca-en-nombre');
   }
   return ids.map((id) => ({ id, nivel: NIVEL_SENAL[id], texto: TEXTOS[id] }));
 }

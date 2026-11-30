@@ -114,3 +114,25 @@ test('tres partes delante del dominio real ya avisan', () => {
   assert.deepEqual(ids(a('https://a.b.c.ejemplo.com/')), ['subdominios']);
   assert.deepEqual(ids(a('https://moodle.campus.universidad.example/')), []);
 });
+test('marca mezclada en el nombre del propio sitio', () => {
+  assert.deepEqual(ids(a('https://paypal-verificacion.xyz/')), ['marca-en-nombre']);
+  assert.deepEqual(ids(a('https://paypalverify.com/')), ['marca-en-nombre']);
+  assert.deepEqual(ids(a('https://universidad-matricula.com/')), ['marca-en-nombre']);
+  assert.equal(a('https://paypal-verificacion.xyz/').nivel, 'alto');
+});
+test('el nombre de la marca solo, o sus dominios propios, no avisan', () => {
+  assert.deepEqual(ids(a('https://www.amazon.com.mx/')), []); // la marca con otro país
+  assert.deepEqual(ids(a('https://www.paypal.de/')), []);
+  assert.deepEqual(ids(a('https://storage.googleapis.com/archivo')), []);
+  assert.deepEqual(ids(a('https://lh3.googleusercontent.com/foto')), []);
+  assert.deepEqual(ids(a('https://mail.facebookmail.com/')), []);
+  assert.deepEqual(ids(a('https://www.applebees.com/')), []); // apple solo cuenta como palabra suelta
+  assert.deepEqual(ids(a('https://outlook.office365.com/')), []);
+});
+test('descargas disfrazadas con nulos o parámetros', () => {
+  assert.deepEqual(ids(a('https://ejemplo.com/a.exe%00')), ['descarga']);
+  assert.deepEqual(ids(a('https://ejemplo.com/a.exe%00.pdf')), ['descarga']);
+  assert.deepEqual(ids(a('https://ejemplo.com/a.exe;x')), ['descarga']);
+  assert.deepEqual(ids(a('https://ejemplo.com/a.exe%20')), ['descarga']);
+  assert.deepEqual(ids(a('https://ejemplo.com/factura.pdf')), []);
+});

@@ -53,3 +53,7 @@ test('jsQR coincide con la huella anotada en LEEME.md', () => {
   const leeme = readFileSync(join(RAIZ, 'vendor', 'LEEME.md'), 'utf8');
   assert.ok(leeme.includes(huella), `LEEME.md no tiene ${huella}`);
 });
+
+test('ningún archivo de texto de la extensión tiene bytes nulos', () => {
+  for (const p of todos().filter(esTexto)) assert.equal(readFileSync(p).includes(0), false, `${p} tiene un byte nulo`);
+});
