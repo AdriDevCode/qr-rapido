@@ -2,6 +2,9 @@
 
 Copia literal del registro que se llevó mientras se construía (`.superpowers/sdd/2026-11-27-qr-rapido/progress.md`, fuera de git). Está en abreviado y sin tildes. La versión ordenada es [decisiones.md](decisiones.md).
 
+Los identificadores de commit que cita son los de antes de limpiar el historial para publicarlo (2026-11-30):
+no coinciden con los de este repositorio.
+
 ```text
 # SDD ledger — plan: D:/PROJECT/qr-rapido/docs/superpowers/plans/2026-11-27-qr-rapido.md
 Spec: docs/superpowers/specs/2026-11-27-qr-rapido-design.md

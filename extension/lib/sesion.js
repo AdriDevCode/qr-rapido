@@ -34,8 +34,14 @@ export async function guardarCapturaConRespaldo({ capturar, guardar }) {
 // Medido en Chromium: tras 2 capturas rechaza hasta 1 s después de la primera. En pruebas, a veces seguía
 // rechazando tras esperar ese segundo (no se pudo reproducir midiendo), así que se reintenta hasta 3 veces.
 const ESPERA_LIMITE = 1000;
+// «image readback failed»: Chromium no pudo copiar la imagen de la pantalla en ese instante. Pasa solo y suelto.
+const ESPERA_PASAJERO = 150;
 const REINTENTOS = 3;
-const esLimite = (error) => /MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/.test(String(error?.message ?? error));
+const mensaje = (error) => String(error?.message ?? error);
+const esperaPara = (error) =>
+  /MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND/.test(mensaje(error)) ? ESPERA_LIMITE
+    : /image readback failed/i.test(mensaje(error)) ? ESPERA_PASAJERO
+      : null;
 
 export function capturarConReintento(capturar, esperar) {
   return async (formato) => {
@@ -43,8 +49,9 @@ export function capturarConReintento(capturar, esperar) {
       try {
         return await capturar(formato);
       } catch (error) {
-        if (!esLimite(error) || intento === REINTENTOS) throw error;
-        await esperar(ESPERA_LIMITE);
+        const espera = esperaPara(error);
+        if (espera === null || intento === REINTENTOS) throw error;
+        await esperar(espera);
       }
     }
   };

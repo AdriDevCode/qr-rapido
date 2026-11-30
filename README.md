@@ -8,7 +8,8 @@ página y pesa 322 KB. Medido: 44 ms hasta ver el recorte y 14 ms hasta el resul
 
 1. Abre `chrome://extensions` (en Brave, `brave://extensions`).
 2. Activa **Modo de desarrollador** (arriba a la derecha).
-3. Pulsa **Cargar descomprimida** y elige la carpeta `D:\PROJECT\qr-rapido\extension`.
+3. Descarga este repositorio (botón **Code → Download ZIP**, y descomprímelo) o clónalo. Pulsa **Cargar descomprimida**
+   y elige su carpeta `extension`.
 4. En la tarjeta de QR Rápido, pulsa **Detalles** y activa **Permitir el acceso a URLs de archivo**. Sin esto no puede
    leer QR de archivos abiertos desde tu disco, como una factura en PDF.
 5. Opcional: fija el ícono en la barra (el alfiler del menú de extensiones).
@@ -54,7 +55,7 @@ Códigos de barras de productos (EAN, Code128…), varios QR a la vez, historial
 
 ## Para desarrollar
 
-- Pruebas unitarias (64): `bun run test`.
+- Pruebas unitarias (65): `bun run test`.
 - Pruebas en el navegador (50, Chromium de Playwright sin ventana). Primero se generan los QR, el PDF y el video de
   prueba, que no van en git:
   ```
@@ -70,3 +71,7 @@ Códigos de barras de productos (EAN, Code128…), varios QR a la vez, historial
 - **Decisiones y arreglos:** [`docs/decisiones.md`](docs/decisiones.md), y el registro de trabajo
   original en [`docs/registro-de-trabajo.md`](docs/registro-de-trabajo.md).
 - jsQR 1.4.0 (Apache-2.0) va copiado en `extension/vendor/` con su huella; `bun run vendorizar` lo vuelve a copiar.
+
+## Licencia
+
+[MIT](LICENSE). Incluye jsQR 1.4.0 (Apache-2.0), con su licencia en `extension/vendor/jsQR.LICENSE`.

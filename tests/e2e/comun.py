@@ -78,9 +78,12 @@ class Entorno:
             str(pathlib.Path(self._tmp.name) / "perfil"),
             channel="chromium",
             headless=True,
-            device_scale_factor=self.escala,
-            viewport={"width": 1280, "height": 720},
-            args=[f"--disable-extensions-except={copia}", f"--load-extension={copia}"],
+            # Con escala distinta de 1 no se emula nada: ventana real de 1280 × 720 a esa escala, como Windows al 150 %.
+            # La emulación de Playwright (viewport + device_scale_factor) llega a la página pero no al marco de la
+            # extensión, que corre en otro proceso: el overlay medía otro ancho que la página y el recorte caía corrido.
+            **({"viewport": {"width": 1280, "height": 720}} if self.escala == 1 else {"no_viewport": True}),
+            args=[f"--disable-extensions-except={copia}", f"--load-extension={copia}"]
+            + ([] if self.escala == 1 else ["--window-size=1280,720", f"--force-device-scale-factor={self.escala}"]),
         )
         self.contexto.grant_permissions(["clipboard-read", "clipboard-write"])
         self.externas = []
@@ -167,6 +170,11 @@ class Entorno:
     def limpiar(self):
         for p in self.contexto.pages[1:]:
             p.close()
+        # También las pestañas que abre la extensión (Abrir con noopener, la de respaldo): Playwright no siempre las ve.
+        self.sw.evaluate(
+            """async () => { const tabs = await chrome.tabs.query({});
+                             await Promise.all(tabs.slice(1).map((t) => chrome.tabs.remove(t.id).catch(() => {}))); }"""
+        )
         self.sw.evaluate("chrome.storage.session.clear()")
 
 

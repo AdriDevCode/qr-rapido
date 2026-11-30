@@ -99,3 +99,14 @@ test('si la captura falla, el motivo es sin-captura', async () => {
   const r = await guardarCapturaConRespaldo({ capturar: async () => { throw new Error('x'); }, guardar: async () => {} });
   assert.deepEqual(r, { formato: null, motivo: 'sin-captura' });
 });
+
+test('un fallo pasajero al copiar la pantalla se reintenta tras una espera corta', async () => {
+  const esperas = [];
+  let veces = 0;
+  const capturar = capturarConReintento(
+    async (f) => { if (veces++ < 2) throw new Error('Failed to capture tab: image readback failed'); return 'data:' + f; },
+    async (ms) => { esperas.push(ms); },
+  );
+  assert.equal(await capturar('png'), 'data:png');
+  assert.deepEqual(esperas, [150, 150]);
+});

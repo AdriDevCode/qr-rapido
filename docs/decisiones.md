@@ -10,7 +10,7 @@ paso a paso y con las pruebas de cada tarea, está en [registro-de-trabajo.md](r
 - Resultado con el dominio real, Copiar, Abrir y aviso de enlace sospechoso.
 - Overlay sobre la página, con una pestaña propia de respaldo cuando no se puede dibujar encima.
 - PDF del disco: activa «Permitir el acceso a URLs de archivo».
-- Construcción directa (sin subagentes por tarea) y fusión de la rama `v1` en `main` (hecha: `13d1372`).
+- Construcción directa (sin subagentes por tarea) y fusión de la rama `v1` en `main`.
 
 **Opción ofrecida y no tomada:** el lector ZXing lee cada recorte igual de rápido y es más robusto (QR
 diminutos y muy densos). Cambiarlo costaría 1 MB más. No cambiar sin que el autor lo pida.
@@ -111,6 +111,26 @@ De paso:
 
 **Ya no queda ningún pendiente menor.**
 
+## Publicación en GitHub (2026-11-30)
+
+El autor pidió publicarlo como **proyecto personal**, público y con licencia MIT:
+
+- El historial se reescribió antes de subirlo para quitar las referencias a su trabajo: los QR y las pruebas usan
+  ahora `www.universidad.example` (un dominio reservado para ejemplos) y las capturas viejas se quitaron de todos los
+  commits y se volvieron a generar. El historial original quedó respaldado fuera del repositorio.
+- La lista de marcas del aviso de enlaces ya no incluye una institución que no era una marca pública.
+- Los commits llevan el correo anónimo de GitHub del autor, no su correo personal.
+- `LICENSE` (MIT) y la licencia de jsQR (Apache-2.0) en `extension/vendor/jsQR.LICENSE`.
+
+Dos arreglos que salieron al repetir las pruebas antes de publicar:
+
+| Lo que pasaba | Arreglo |
+|---|---|
+| La prueba de pantalla al 150 % nunca la midió bien: Playwright simulaba la escala solo en la página y no en el marco de la extensión (otro proceso), y la prueba pasaba porque el recorte salía más grande. Con el QR nuevo, ese recorte alcanzaba otro QR | La tanda al 150 % corre sin simulación, con la escala real del navegador (`--force-device-scale-factor`). Comprobado que ahora falla si se rompe la escala del recorte |
+| Chromium a veces no puede copiar la pantalla («image readback failed») y se abría el respaldo con un mensaje que no correspondía | Se reintenta como el límite de capturas, con 150 ms de espera (prueba unitaria nueva) |
+
+Además, la limpieza entre pruebas cierra también las pestañas que abre la extensión.
+
 ## Casos que la revisión final dejó sin juzgar
 
 - QR densos o diminutos que jsQR no lee: elección de motor del autor (ver arriba).
@@ -121,6 +141,6 @@ De paso:
 
 ## Cómo quedó probado
 
-64 pruebas unitarias y 50 en el navegador, en verde el 2026-11-30 (58 y 42 el 2026-11-27). El autor probó en su Chrome y su Brave
+65 pruebas unitarias y 50 en el navegador, en verde el 2026-11-30 (58 y 42 el 2026-11-27). El autor probó en su Chrome y su Brave
 el botón, `Alt+Shift+Q`, el clic derecho y `Win+Shift+S` + `Ctrl+V`; el resto está en `tests/e2e/test_tarea9.py`.
 Números: [banco-resultados.md](banco-resultados.md).

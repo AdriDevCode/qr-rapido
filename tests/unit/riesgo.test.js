@@ -46,9 +46,9 @@ test('descarga peligrosa', () => {
 });
 test('marca en el subdominio', () => {
   assert.deepEqual(ids(a('https://paypal.com.cuenta-segura.xyz/')), ['marca']);
-  assert.deepEqual(ids(a('https://login.universidad.com.ec.verifica.net/')), ['marca', 'subdominios']);
+  assert.deepEqual(ids(a('https://login.paypal.com.ec.verifica.net/')), ['marca', 'subdominios']);
   assert.deepEqual(ids(a('https://www.paypal.com/')), []); // la marca es el dominio registrable
-  assert.deepEqual(ids(a('https://sga.universidad.example/')), []); // sufijo edu.ec
+  assert.deepEqual(ids(a('https://sga.universidad.edu.ec/')), []); // sufijo edu.ec
 });
 test('demasiados subdominios', () => {
   assert.deepEqual(ids(a('https://a.b.c.d.ejemplo.com/')), ['subdominios']);
@@ -97,7 +97,7 @@ test('la marca se busca como palabra, no dentro de otra', () => {
   assert.deepEqual(ids(a('https://secure2-outlook.cuenta.xyz/')), ['marca']);
 });
 test('los subdominios se cuentan fuera del dominio real', () => {
-  assert.deepEqual(ids(a('https://moodle.campus.universidad.example/')), []);
+  assert.deepEqual(ids(a('https://moodle.campus.universidad.edu.ec/')), []);
   assert.deepEqual(ids(a('https://a.b.c.d.ejemplo.com/')), ['subdominios']);
 });
 test('la marca pegada a otra palabra también cuenta, salvo office y apple', () => {
@@ -112,12 +112,12 @@ test('los dominios donde cualquiera crea su subdominio no libran del aviso', () 
 });
 test('tres partes delante del dominio real ya avisan', () => {
   assert.deepEqual(ids(a('https://a.b.c.ejemplo.com/')), ['subdominios']);
-  assert.deepEqual(ids(a('https://moodle.campus.universidad.example/')), []);
+  assert.deepEqual(ids(a('https://moodle.campus.universidad.edu.ec/')), []);
 });
 test('marca mezclada en el nombre del propio sitio', () => {
   assert.deepEqual(ids(a('https://paypal-verificacion.xyz/')), ['marca-en-nombre']);
   assert.deepEqual(ids(a('https://paypalverify.com/')), ['marca-en-nombre']);
-  assert.deepEqual(ids(a('https://universidad-matricula.com/')), ['marca-en-nombre']);
+  assert.deepEqual(ids(a('https://netflix-cuenta.com/')), ['marca-en-nombre']);
   assert.equal(a('https://paypal-verificacion.xyz/').nivel, 'alto');
 });
 test('el nombre de la marca solo, o sus dominios propios, no avisan', () => {

@@ -128,6 +128,8 @@ def riesgo_alto_confirma(e):
     e.contexto.route("**/*cuenta-segura.xyz*", lambda ruta: ruta.abort())
     page = e.abrir("qr-varios.html")
     marco = leer(e, page, 390, 370, 320, 320)
+    panel = marco.locator("#panel").inner_text().replace("\n", " | ")
+    assert marco.locator("#panel .nivel").count() == 1, f"el panel no trae nivel: {panel[:160]}"
     assert texto(marco, ".nivel") == "Riesgo alto", texto(marco, ".nivel")
     assert texto(marco, ".dominio .real") == "cuenta-segura.xyz", "el dominio real no está resaltado"
     # Se cuentan las pestañas de Chrome: Playwright no registra las abiertas con noopener desde un marco de la extensión.

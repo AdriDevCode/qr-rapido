@@ -27,7 +27,6 @@ const MARCAS = {
   produbanco: ['produbanco.com', 'produbanco.com.ec'],
   bancoguayaquil: ['bancoguayaquil.com'],
   bancopacifico: ['bancodelpacifico.com'],
-  universidad: ['universidad.example'],
 };
 // Dominios de la propia marca donde cualquiera crea su subdominio. Valen para el nombre del sitio
 // (googleapis.com es de Google), nunca para lo que va delante (x-outlook.sharepoint.com no es de Microsoft).
@@ -111,7 +110,7 @@ function usaMarcaAjena(subdominio, registrable) {
   );
 }
 
-// «paypal-verificacion.xyz» o «universidad-matricula.com»: la marca mezclada en el nombre de un sitio que no es suyo.
+// «paypal-verificacion.xyz» o «netflix-cuenta.com»: la marca mezclada en el nombre de un sitio que no es suyo.
 // El nombre solo de la marca con otro país (amazon.com.mx, paypal.de) no avisa.
 function marcaEnElNombre(registrable) {
   const nombre = registrable[0];
