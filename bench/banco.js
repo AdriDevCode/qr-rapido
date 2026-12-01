@@ -1,4 +1,5 @@
-// Banco: el mismo recorte, leído por QR Rápido (jsQR, nuestra configuración) y por la extensión anterior (ZXing WASM, sus opciones).
+// Banco: el mismo recorte, leído por QR Rápido (jsQR, nuestra configuración) y por ZXing (zxing-wasm de npm, en WASM,
+// con sus intentos extra encendidos: tryHarder, tryRotate, tryInvert y tryDownscale).
 // Cada caso se mide REPETICIONES veces con cada lector; se anota la mediana y si leyó el texto esperado.
 
 import { decodificarQR } from '../extension/lib/decodificar.js';
@@ -112,18 +113,24 @@ async function medirAsync(leer, img, esperado) {
 window.correrBanco = async () => {
   const [normal, denso] = await Promise.all([cargar('../tests/e2e/fixtures/qr-normal.png'), cargar('../tests/e2e/fixtures/qr-denso.png')]);
 
+  // El .wasm se sirve desde node_modules; sin esto, zxing-wasm lo pediría a un CDN.
+  const wasm = new URL('../node_modules/zxing-wasm/dist/reader/zxing_reader.wasm', location.href).href;
   const t = performance.now();
-  await globalThis.ZXingLector.init();
+  await globalThis.ZXingWASM.prepareZXingModule({
+    overrides: { locateFile: (ruta, prefijo) => (ruta.endsWith('.wasm') ? wasm : prefijo + ruta) },
+    fireImmediately: true,
+  });
   const arranqueZXing = Math.round(performance.now() - t);
 
+  const opcionesZXing = { formats: ['QRCode'], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true };
   const leerNuestro = (img) => decodificarQR(img, globalThis.jsQR)?.texto ?? null;
-  const leerZXing = async (img) => (await globalThis.ZXingLector.read(img)).find((r) => r.isValid !== false)?.text ?? null;
+  const leerZXing = async (img) => (await globalThis.ZXingWASM.readBarcodes(img, opcionesZXing)).find((r) => r.isValid)?.text ?? null;
 
   const filas = [];
   for (const caso of casos(normal, denso)) {
     const nuestro = medir(leerNuestro, caso.img, caso.esperado);
-    const otra = await medirAsync(leerZXing, caso.img, caso.esperado);
-    filas.push({ grupo: caso.grupo, nombre: caso.nombre, nuestro, otra });
+    const zxing = await medirAsync(leerZXing, caso.img, caso.esperado);
+    filas.push({ grupo: caso.grupo, nombre: caso.nombre, nuestro, zxing });
   }
   document.getElementById('estado').textContent = 'Listo';
   return { arranqueZXing, repeticiones: REPETICIONES, filas };

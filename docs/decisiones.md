@@ -6,15 +6,15 @@ paso a paso y con las pruebas de cada tarea, está en [registro-de-trabajo.md](r
 ## Lo que eligió el autor
 
 - **Solo códigos QR**, con jsQR, lo más ligero (nada de códigos de barras ni WASM).
-- Activar con el botón o `Alt+Q` (era `Alt+Shift+Q` porque la extensión anterior usaba `Alt+Q`; cambiado el 2026-11-30 a pedido del
-  autor, ya sin la extensión anterior), con clic derecho sobre una imagen y pegando o arrastrando una imagen.
+- Activar con el botón o `Alt+Q` (era `Alt+Shift+Q`; cambiado el 2026-11-30 a pedido del autor), con clic derecho
+  sobre una imagen y pegando o arrastrando una imagen.
 - Resultado con el dominio real, Copiar, Abrir y aviso de enlace sospechoso.
 - Overlay sobre la página, con una pestaña propia de respaldo cuando no se puede dibujar encima.
 - PDF del disco: activa «Permitir el acceso a URLs de archivo».
 - Construcción directa (sin subagentes por tarea) y fusión de la rama `v1` en `main`.
 
-**Opción ofrecida y no tomada:** el lector ZXing lee cada recorte igual de rápido y es más robusto (QR
-diminutos y muy densos). Cambiarlo costaría 1 MB más. No cambiar sin que el autor lo pida.
+**Opción ofrecida y no tomada:** el lector ZXing (`zxing-wasm`) lee cada recorte más rápido y lee QR muy densos que
+jsQR no lee (`docs/banco-resultados.md`). Cambiarlo costaría 1 MB más. No cambiar sin que el autor lo pida.
 
 ## Decisiones de Claude
 
@@ -31,7 +31,7 @@ Cada una con lo que cuesta si estuviera mal.
 | Esc se manda dentro del overlay (`pulsar_esc`) | El teclado de Playwright se colgaba en un marco que el propio Esc borra | No prueba el teclado de Playwright, que el autor no usa |
 | Cada prueba e2e tiene un tope de 2 minutos | Una tanda se colgó en silencio una hora | Ninguno |
 | La prueba de texto largo usa 1000 caracteres a 640 px | jsQR no lee QR muy densos y pequeños (eso va al banco) | — |
-| El tiempo de punta a punta de la extensión anterior no se midió | No se puede pulsar su botón desde las pruebas | Se comparó a ojo |
+| El banco compara jsQR con `zxing-wasm` de npm, con sus intentos extra encendidos | Es el lector WASM más usado; se instala con `bun install` | — |
 
 ### Lectura
 

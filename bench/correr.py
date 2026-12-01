@@ -1,10 +1,10 @@
-"""Corre el banco contra la extensión anterior y mide QR Rápido de punta a punta; escribe docs/banco-resultados.md.
+"""Lee el mismo recorte con jsQR (QR Rápido) y con ZXing (zxing-wasm de npm), mide QR Rápido de punta a punta
+y escribe docs/banco-resultados.md.
 
-Uso: node bench/preparar.mjs && python bench/correr.py
+Uso: bun install && python bench/correr.py
 """
 import functools
 import http.server
-import os
 import pathlib
 import statistics
 import sys
@@ -19,7 +19,7 @@ sys.path.insert(0, str(RAIZ / "tests" / "e2e"))
 from comun import Entorno, recortar  # noqa: E402
 
 PUERTO = 8790
-OTRA = pathlib.Path(os.environ.get("LOCALAPPDATA", "")) / "Google/Chrome/User Data/Default/Extensions/<id>/2.7.0_0"
+WASM_ZXING = RAIZ / "node_modules" / "zxing-wasm" / "dist" / "reader" / "zxing_reader.wasm"
 MEDICIONES = 10
 
 
@@ -76,30 +76,30 @@ def si_no(valor):
 def informe(datos, arranques, lecturas):
     filas = datos["filas"]
     normales = [f for f in filas if f["grupo"] == "normal"]
-    pierde = [f["nombre"] for f in normales if f["otra"]["leyo"] and not f["nuestro"]["leyo"]]
+    pierde = [f["nombre"] for f in normales if f["zxing"]["leyo"] and not f["nuestro"]["leyo"]]
     tam_nuestro = tamano(RAIZ / "extension")
-    tam_otra = tamano(OTRA) if OTRA.exists() else None
+    tam_zxing = WASM_ZXING.stat().st_size
     a_med, l_med = statistics.median(arranques), statistics.median(lecturas)
 
     lineas = [
-        "# Banco: QR Rápido contra la extensión anterior",
+        "# Banco: jsQR (QR Rápido) contra ZXing",
         "",
         f"Medido el {date.today().isoformat()} en esta PC, con el Chromium de Playwright sin ventana.",
         f"Cada caso se lee {datos['repeticiones']} veces con cada lector; el tiempo es la mediana y «lee» es si dio el texto exacto.",
         "QR Rápido: jsQR 1.4.0 con nuestra configuración (`extension/lib/decodificar.js`).",
-        "la extensión anterior: su ZXing en WASM con sus opciones (`tryHarder`, `tryRotate`, `tryInvert`, `tryDownscale`, todos los formatos).",
+        "ZXing: `zxing-wasm` 3.1.2 de npm (WASM), solo QR y con sus intentos extra (`tryHarder`, `tryRotate`, `tryInvert`, `tryDownscale`).",
         "",
         "## Lectura del mismo recorte",
         "",
-        "| Grupo | Caso | QR Rápido | | la extensión anterior | |",
+        "| Grupo | Caso | QR Rápido | | ZXing | |",
         "|---|---|---:|---|---:|---|",
     ]
     for f in filas:
-        n, q = f["nuestro"], f["otra"]
+        n, q = f["nuestro"], f["zxing"]
         lineas.append(f"| {f['grupo']} | {f['nombre']} | {n['ms']} ms | {si_no(n['leyo'])} | {q['ms']} ms | {si_no(q['leyo'])} |")
     lineas += [
         "",
-        f"Arranque del motor de la extensión anterior (cargar e instanciar el WASM de 1 MB): **{datos['arranqueZXing']} ms**, en cada pestaña que abre.",
+        f"Arranque de ZXing (cargar e instanciar su WASM de {tam_zxing / 1024:.0f} KB): **{datos['arranqueZXing']} ms**, una vez por página.",
         "QR Rápido no tiene ese paso: jsQR es JavaScript y se carga con el overlay.",
         "",
         "## QR Rápido de punta a punta (con la extensión cargada)",
@@ -111,28 +111,30 @@ def informe(datos, arranques, lecturas):
         "",
         "## Qué significa",
         "",
-        "- La lentitud de la extensión anterior no viene del lector: su ZXing lee el mismo recorte igual de rápido o más que jsQR, y",
-        "  arranca en unos milisegundos. Viene de su forma de trabajar: cada escaneo abre una pestaña nueva, carga 1,7 MB",
-        "  (WASM, fuentes, idiomas) y pasa la captura en base64 por `storage.local`, en disco. QR Rápido evita todo eso.",
-        "- ZXing es más robusto que jsQR en los casos difíciles: QR diminutos (módulo de 1,5 px) y QR muy densos.",
-        "  Con QR Rápido, esos se leen ampliando la página con Ctrl + rueda antes de recortar (el aviso lo dice).",
-        "- El tiempo de punta a punta de la extensión anterior no se midió aquí: Playwright no puede pulsar su botón. Se compara a ojo",
-        "  en la prueba con el autor (Tarea 9).",
+        "- Los dos lectores leen un QR normal en milisegundos; ZXing, varias veces más rápido. Aun así, lo que hace",
+        "  lenta o rápida una extensión de QR es su forma de trabajar (abrir una pestaña nueva, cargar archivos",
+        "  grandes, guardar la captura en disco), no el lector: QR Rápido tarda unos 14 ms desde que se suelta el",
+        "  recuadro hasta ver el resultado.",
+        "- En los casos difíciles, ZXing lee el QR muy denso que jsQR no lee; jsQR lee el QR sin margen blanco que",
+        "  ZXing no lee. Con QR Rápido, un QR denso se lee ampliando la página con Ctrl + rueda antes de recortar (el",
+        "  aviso lo dice).",
+        "- Usar ZXing sumaría su WASM al paquete y un arranque por página. Se eligió jsQR por ser más liviano",
+        "  (`docs/decisiones.md`).",
         "",
         "## Tamaño",
         "",
         f"- QR Rápido: **{tam_nuestro / 1024:.0f} KB**.",
-        f"- la extensión anterior: **{tam_otra / 1024:.0f} KB**." if tam_otra else "- la extensión anterior: no está instalada; no se midió.",
+        f"- El WASM de ZXing solo: **{tam_zxing / 1024:.0f} KB**.",
         "",
         "## Criterios del diseño",
         "",
         f"- Botón → overlay < 300 ms: {si_no(a_med < 300)} ({a_med:.0f} ms).",
         f"- Soltar → resultado < 150 ms: {si_no(l_med < 150)} ({l_med:.0f} ms).",
         f"- Paquete < 400 KB: {si_no(tam_nuestro < 409600)} ({tam_nuestro / 1024:.0f} KB).",
-        f"- Lee todos los QR normales que lee la extensión anterior: {si_no(not pierde)}" + (f" (no lee: {', '.join(pierde)})." if pierde else "."),
+        f"- Lee todos los QR normales que lee ZXing: {si_no(not pierde)}" + (f" (no lee: {', '.join(pierde)})." if pierde else "."),
         "",
     ]
-    (RAIZ / "docs" / "banco-resultados.md").write_text("\n".join(lineas), encoding="utf-8")
+    (RAIZ / "docs" / "banco-resultados.md").write_text("\n".join(lineas), encoding="utf-8", newline="\n")
     sys.stdout.reconfigure(encoding="utf-8")  # la consola de Windows no imprime «→» en cp1252
     print("\n".join(lineas))
 

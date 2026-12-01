@@ -2,9 +2,9 @@
 
 ![QR Rápido: lee los códigos QR de tu pantalla al instante, sin internet](docs/portada.jpg)
 
-Extensión de Chrome que lee códigos QR de la pantalla al instante, sin internet. Hecha para reemplazar a la extensión anterior, que
-lee bien pero tarda: cada escaneo abría una pestaña nueva y cargaba 1,7 MB. QR Rápido dibuja el recorte encima de la
-página y pesa 322 KB. Medido: 44 ms hasta ver el recorte y 14 ms hasta el resultado (`docs/banco-resultados.md`).
+Extensión de Chrome que lee códigos QR de la pantalla al instante, sin internet. Dibuja el recorte encima de la
+página, sin abrir pestañas nuevas, y pesa 322 KB. Medido: 39 ms hasta ver el recorte y 14 ms hasta el resultado
+(`docs/banco-resultados.md`).
 
 ## Instalar (Chrome y Brave)
 
@@ -49,7 +49,7 @@ zona para pegar una imagen.
 ### Si un QR no se lee
 
 Recorta más ajustado alrededor del código o **amplía la página con Ctrl + rueda** y vuelve a intentarlo. jsQR, el lector
-que usa, necesita unos 6 píxeles por cuadrito en QR muy densos (con mucho texto) y no lee QR diminutos que la extensión anterior sí lee.
+que usa, necesita unos 6 píxeles por cuadrito en QR muy densos (con mucho texto).
 
 ## Privacidad y permisos
 
@@ -75,8 +75,8 @@ Códigos de barras de productos (EAN, Code128…), varios QR a la vez, historial
   ```
   y después `python tests/e2e/test_overlay.py`, `test_lectura.py`, `test_respaldo.py`, `test_menu.py` y `test_tarea9.py`
   (PDF, video, Outlook y zoom del touchpad). Cada prueba tiene un tope de 2 minutos.
-- Banco contra ZXing: `node bench/preparar.mjs && python bench/correr.py`. Necesita la extensión anterior instalada en Chrome, porque
-  copia su lector de ahí; si ya no está, los resultados medidos siguen en `docs/banco-resultados.md`.
+- Banco: `python bench/correr.py` (después de `bun install`). Lee los mismos recortes con jsQR y con ZXing
+  (`zxing-wasm` de npm), mide la extensión de punta a punta y escribe `docs/banco-resultados.md`.
 - Capturas para revisar a ojo: `python tests/e2e/capturas.py` y `capturas_respaldo.py` → `docs/capturas/`.
 - Diseño y plan: `docs/superpowers/` (al final del diseño, lo que cambió después de aprobarlo).
 - **Decisiones y arreglos:** [`docs/decisiones.md`](docs/decisiones.md), y el registro de trabajo
