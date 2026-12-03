@@ -2,6 +2,8 @@
 
 ![QR Rápido: lee los códigos QR de tu pantalla al instante, sin internet](docs/portada.jpg)
 
+<p align="center"><a href="README.en.md">English</a> · <b>Español</b></p>
+
 Extensión de Chrome que lee códigos QR de la pantalla al instante, sin internet. Dibuja el recorte encima de la
 página, sin abrir pestañas nuevas, y pesa 322 KB. Medido: 39 ms hasta ver el recorte y 14 ms hasta el resultado
 (`docs/banco-resultados.md`).
